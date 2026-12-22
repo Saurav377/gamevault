@@ -1,0 +1,78 @@
+
+@model GameVault.ViewModels.GameSearchViewModel
+
+@{
+    ViewData["Title"] = "Discover Games";
+}
+
+<div class="container py-5">
+    <div class="mb-5">
+        <h1 class="display-5 fw-bold">Discover Games</h1>
+        <p class="text-secondary">
+            Search millions of games and add them to your collection.
+        </p>
+    </div>
+
+    <form method="get" asp-controller="Games" asp-action="SearchPage">
+        <div class="input-group input-group-lg mb-4">
+            <input
+                type="text"
+                name="query"
+                value="@Model.Query"
+                class="form-control"
+                placeholder="Search games..."
+            />
+
+            <button class="btn btn-primary" type="submit">
+                Search
+            </button>
+        </div>
+    </form>
+
+    @if (Model.Results.Any())
+    {
+        <div class="row g-4">
+            @foreach (var game in Model.Results)
+            {
+                <div class="col-6 col-md-4 col-lg-3">
+                    <div class="card h-100 border-0 shadow-sm">
+                        @if (!string.IsNullOrEmpty(game.BackgroundImage))
+                        {
+                            <img
+                                src="@game.BackgroundImage"
+                                class="card-img-top"
+                                style="height: 320px; object-fit: cover;"
+                                alt="@game.Name"
+                                loading="lazy"
+                            />
+                        }
+
+                        <div class="card-body">
+                            <h5 class="card-title">@game.Name</h5>
+
+                            <p class="text-secondary small">
+                                @(game.Released ?? "Release date unknown")
+                            </p>
+
+                            <p class="small">
+                                Metacritic:
+                                <strong>
+                                    @(game.Metacritic?.ToString() ?? "N/A")
+                                </strong>
+                            </p>
+
+                            <button class="btn btn-outline-primary btn-sm w-100"
+                                    disabled>
+                                Coming soon
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            }
+        </div>
+    }
+    else if (!string.IsNullOrWhiteSpace(Model.Query))
+    {
+        <p class="text-secondary">No games found.</p>
+    }
+</div>

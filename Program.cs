@@ -1,5 +1,6 @@
 using GameVault.Data;
 using Microsoft.EntityFrameworkCore;
+using GameVault.Services;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -7,6 +8,11 @@ builder.Services.AddDbContext<ApplicationDbContext>(options =>
     options.UseSqlite(
         builder.Configuration.GetConnectionString("DefaultConnection")
     ));
+
+builder.Services.AddHttpClient<RawgService>(client =>
+{
+    client.BaseAddress = new Uri("https://api.rawg.io/api/");
+});
 
 // Add services to the container.
 builder.Services.AddControllersWithViews();
