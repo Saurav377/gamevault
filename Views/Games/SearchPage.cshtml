@@ -105,6 +105,25 @@
                 const dayInput = form.querySelector(".completion-day");
                 const dateValue = form.querySelector(".completion-date-value");
 
+                function updateSliderTrack(slider) {
+                    const percentage =
+                        ((slider.value - slider.min) /
+                        (slider.max - slider.min)) * 100;
+
+                    slider.style.setProperty("--progress", `${percentage}%`);
+                }
+
+                updateSliderTrack(ratingSlider);
+                updateSliderTrack(completionSlider);
+
+                ratingSlider.addEventListener("input", () => {
+                    updateSliderTrack(ratingSlider);
+                });
+
+                completionSlider.addEventListener("input", () => {
+                    updateSliderTrack(completionSlider);
+                });
+
                 precision.addEventListener("change", () => {
                     yearInput.style.display =
                         precision.value ? "block" : "none";
