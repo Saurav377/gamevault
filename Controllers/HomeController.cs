@@ -1,15 +1,51 @@
 using System.Diagnostics;
 using Microsoft.AspNetCore.Mvc;
 using GameVault.Models;
+using Microsoft.EntityFrameworkCore;
+using GameVault.ViewModels;
+using GameVault.Data;
 
 namespace GameVault.Controllers;
 
 public class HomeController : Controller
 {
-    public IActionResult Index()
+
+    private readonly ApplicationDbContext _context;
+
+    public HomeController(ApplicationDbContext context)
     {
-        return View();
+        _context = context;
     }
+
+    public async Task<IActionResult> Index()
+    {
+        var myGames = _context.MyGames;
+
+        var viewModel = new DashboardViewModel
+        {
+            TotalGames = await myGames.CountAsync(),
+
+            CompletedGames = await myGames
+                .CountAsync(m => m.CompletionPercentage == 100),
+
+            InProgressGames = await myGames
+                .CountAsync(m => m.CompletionPercentage > 0 &&
+                                 m.CompletionPercentage < 100),
+
+            AverageRating = await myGames
+                .Where(m => m.MyRating.HasValue)
+                .AverageAsync(m => (decimal?)m.MyRating) ?? 0,
+
+            RecentlyAdded = await myGames
+                .Include(m => m.Game)
+                .OrderByDescending(m => m.DateAdded)
+                .Take(4)
+                .ToListAsync()
+        };
+
+        return View(viewModel);
+    }
+
 
     public IActionResult Privacy()
     {

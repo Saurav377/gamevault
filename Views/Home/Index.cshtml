@@ -1,8 +1,123 @@
-﻿@{
-    ViewData["Title"] = "Home Page";
+﻿
+@model GameVault.ViewModels.DashboardViewModel
+
+@{
+    ViewData["Title"] = "Home";
 }
 
-<div class="text-center">
-    <h1 class="display-4">Welcome</h1>
-    <p>Learn about <a href="https://learn.microsoft.com/aspnet/core">building Web apps with ASP.NET Core</a>.</p>
+<div class="container py-5">
+
+    <div class="mb-5">
+        <h1 class="display-4 fw-bold">Your GameVault</h1>
+        <p class="text-secondary">
+            Your gaming journey, all in one place.
+        </p>
+    </div>
+
+    <!-- Statistics -->
+    <div class="row g-4 mb-5">
+
+        <div class="col-6 col-lg-3">
+            <div class="card border-0 shadow-sm h-100">
+                <div class="card-body">
+                    <p class="text-secondary mb-2">Total Games</p>
+                    <h2 class="fw-bold">@Model.TotalGames</h2>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-6 col-lg-3">
+            <div class="card border-0 shadow-sm h-100">
+                <div class="card-body">
+                    <p class="text-secondary mb-2">Completed</p>
+                    <h2 class="fw-bold">@Model.CompletedGames</h2>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-6 col-lg-3">
+            <div class="card border-0 shadow-sm h-100">
+                <div class="card-body">
+                    <p class="text-secondary mb-2">In Progress</p>
+                    <h2 class="fw-bold">@Model.InProgressGames</h2>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-6 col-lg-3">
+            <div class="card border-0 shadow-sm h-100">
+                <div class="card-body">
+                    <p class="text-secondary mb-2">Average Rating</p>
+                    <h2 class="fw-bold">@Model.AverageRating.ToString("0.0") / 10</h2>
+                </div>
+            </div>
+        </div>
+
+    </div>
+
+    <!-- Recently Added -->
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h2 class="fw-bold">Recently Added</h2>
+
+        <a asp-controller="MyGames"
+           asp-action="Index"
+           class="btn btn-outline-primary">
+            View All
+        </a>
+    </div>
+
+    @if (Model.RecentlyAdded.Any())
+    {
+        <div class="row g-4">
+
+            @foreach (var item in Model.RecentlyAdded)
+            {
+                <div class="col-6 col-md-4 col-lg-3">
+
+                    <a asp-controller="MyGames"
+                       asp-action="Details"
+                       asp-route-id="@item.Id"
+                       class="text-decoration-none text-reset">
+
+                        <div class="card h-100 border-0 shadow-sm game-card">
+
+                            @if (!string.IsNullOrEmpty(item.Game.PosterUrl))
+                            {
+                                <img src="@item.Game.PosterUrl"
+                                     class="card-img-top"
+                                     style="height: 320px; object-fit: cover;"
+                                     alt="@item.Game.Name"
+                                     loading="lazy" />
+                            }
+
+                            <div class="card-body">
+                                <h5 class="card-title">@item.Game.Name</h5>
+
+                                <p class="text-secondary small mb-0">
+                                    @(item.Game.ReleaseDate?.Year.ToString() ?? "Unknown")
+                                </p>
+                            </div>
+
+                        </div>
+
+                    </a>
+
+                </div>
+            }
+
+        </div>
+    }
+    else
+    {
+        <p class="text-secondary">
+            Your collection is empty. Start adding games!
+        </p>
+
+        <a asp-controller="Games"
+           asp-action="SearchPage"
+           class="btn btn-primary">
+            Discover Games
+        </a>
+    }
+
 </div>
