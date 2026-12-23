@@ -15,15 +15,36 @@ public class MyGamesController : Controller
         _context = context;
     }
 
-    public async Task<IActionResult> Index()
+
+
+    public async Task<IActionResult> Index(string? search, string sortBy = "recent")
     {
-        var myGames = await _context.MyGames
-            .Include(m => m.Game)
-            .OrderByDescending(m => m.DateAdded)
-            .ToListAsync();
+        IQueryable<MyGame> query = _context.MyGames
+            .Include(m => m.Game);
+
+        if (!string.IsNullOrWhiteSpace(search))
+        {
+            query = query.Where(m =>
+                EF.Functions.Like(m.Game.Name, $"%{search}%"));
+        }
+
+        query = sortBy switch
+        {
+            "name" => query.OrderBy(m => m.Game.Name),
+            "rating" => query.OrderByDescending(m => m.MyRating),
+            "release" => query.OrderByDescending(m => m.Game.ReleaseDate),
+            _ => query.OrderByDescending(m => m.DateAdded)
+        };
+
+        var myGames = await query.ToListAsync();
+
+        ViewBag.SortBy = sortBy;
+        ViewBag.Search = search;
 
         return View(myGames);
     }
+
+
 
 
     public async Task<IActionResult> Details(int id)
