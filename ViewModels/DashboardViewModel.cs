@@ -11,7 +11,7 @@ public class DashboardViewModel
 
     public int InProgressGames { get; set; }
 
-    public decimal AverageRating { get; set; }
+    public int AverageRating { get; set; }
 
     public List<MyGame> RecentlyAdded { get; set; } = new();
 

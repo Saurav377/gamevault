@@ -23,28 +23,38 @@
                         }
 
                         <div class="card-body">
-                            <h5 class="card-title">@item.Game.Name</h5>
-
-                            <p class="text-secondary small mb-2">
-                                @(item.Game.ReleaseDate?.Year.ToString() ?? "Release date unknown")
-                            </p>
-
-                            @if (item.MyRating.HasValue)
-                            {
-                                <span class="text-warning fw-bold">
-                                    ★ @item.MyRating / 100
-                                </span>
-                            }
-                            else
-                            {
-                                <span class="text-secondary small">
-                                    Not rated
-                                </span>
-                            }
-
-                            <p class="small text-secondary mt-2 mb-0">
-                                @item.CompletionPercentage% completed
-                            </p>
+                            <div class="game-card-years">
+                                <span>Released <strong>@(item.Game.ReleaseDate?.Year.ToString() ?? "Unknown")</strong></span>
+                                <span>Completed <strong>@(item.DateCompleted?.Year.ToString() ?? "—")</strong></span>
+                            </div>
+                            <h2 class="card-title h5">@item.Game.Name</h2>
+                            <div class="game-card-footer collection-card-footer">
+                                <div class="score-block">
+                                    <span class="score-label">You rated</span>
+                                    @if (item.MyRating.HasValue)
+                                    {
+                                        var ratingClass = item.MyRating.Value >= 70 ? "score-high" : item.MyRating.Value >= 40 ? "score-mid" : "score-low";
+                                        <span class="score-badge @ratingClass">@item.MyRating</span>
+                                    }
+                                    else
+                                    {
+                                        <span class="score-badge score-na">—</span>
+                                    }
+                                </div>
+                                <div class="score-block metacritic-block">
+                                    <span class="score-label">Metacritic</span>
+                                    @if (item.Game.MetacriticScore.HasValue)
+                                    {
+                                        var metacriticClass = item.Game.MetacriticScore.Value >= 70 ? "score-high" : item.Game.MetacriticScore.Value >= 40 ? "score-mid" : "score-low";
+                                        <span class="score-badge @metacriticClass">@item.Game.MetacriticScore</span>
+                                    }
+                                    else
+                                    {
+                                        <span class="score-badge score-na">N/A</span>
+                                    }
+                                </div>
+                            </div>
+                            <div class="completion-line"><span>Completion</span><strong>@item.CompletionPercentage%</strong></div>
                         </div>
                     </div>
                 </a>

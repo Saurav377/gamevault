@@ -15,37 +15,36 @@
             var labelId = $"{modalPrefix}-addGameLabel-{game.Id}";
 
             <div class="col-6 col-md-4 col-lg-3">
-                <div class="card h-100 border-0 shadow-sm">
+                <div class="card h-100 border-0 shadow-sm game-card search-game-card">
 
                     @if (!string.IsNullOrEmpty(game.BackgroundImage))
                     {
                         <img src="@game.BackgroundImage"
                              class="card-img-top"
-                             style="width:100%; aspect-ratio:16/9; object-fit:cover;"
                              alt="@game.Name"
                              loading="lazy" />
                     }
 
                     <div class="card-body">
-                        <h5 class="card-title">@game.Name</h5>
-
-                        <p class="text-secondary small">
-                            @(game.Released ?? "Release date unknown")
-                        </p>
-
-                        <p class="small">
-                            Metacritic:
-                            <strong>
-                                @(game.Metacritic?.ToString() ?? "N/A")
-                            </strong>
-                        </p>
-
-                        <button type="button"
-                                class="btn btn-outline-primary btn-sm w-100"
-                                data-bs-toggle="modal"
-                                data-bs-target="#@modalId">
-                            + Add to MyGames
-                        </button>
+                        <h2 class="card-title h5">@game.Name</h2>
+                        <p class="game-card-year">@(DateTime.TryParse(game.Released, out var releasedDate) ? releasedDate.Year.ToString() : "Release year unknown")</p>
+                        <div class="game-card-footer">
+                            <div class="score-block">
+                                <span class="score-label">Metacritic</span>
+                                @if (game.Metacritic.HasValue)
+                                {
+                                    var scoreClass = game.Metacritic.Value >= 70 ? "score-high" : game.Metacritic.Value >= 40 ? "score-mid" : "score-low";
+                                    <span class="score-badge @scoreClass">@game.Metacritic</span>
+                                }
+                                else
+                                {
+                                    <span class="score-badge score-na">N/A</span>
+                                }
+                            </div>
+                            <button type="button" class="btn btn-primary add-game-button" data-bs-toggle="modal" data-bs-target="#@modalId" aria-label="Add @game.Name to My Games">
+                                <span aria-hidden="true">＋</span><span>Add game</span>
+                            </button>
+                        </div>
                     </div>
                 </div>
             </div>

@@ -32,9 +32,11 @@ public class HomeController : Controller
                 .CountAsync(m => m.CompletionPercentage > 0 &&
                                  m.CompletionPercentage < 100),
 
-            AverageRating = await myGames
-                .Where(m => m.MyRating.HasValue)
-                .AverageAsync(m => (decimal?)m.MyRating) ?? 0,
+            AverageRating = (int)Math.Round(
+                await myGames
+                    .Where(m => m.MyRating.HasValue)
+                    .AverageAsync(m => (decimal?)m.MyRating) ?? 0m,
+                MidpointRounding.AwayFromZero),
 
             RecentlyAdded = await myGames
                 .Include(m => m.Game)
