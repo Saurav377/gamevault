@@ -1,12 +1,18 @@
-
 @model GameVault.Models.MyGame
 
 @{
     ViewData["Title"] = "Edit " + Model.Game.Name;
+
+    var completionPrecision = Model.DateCompleted is null
+        ? ""
+        : Model.DateCompleted.Value.Day != 1
+            ? "day"
+            : Model.DateCompleted.Value.Month != 1
+                ? "month"
+                : "year";
 }
 
 <div class="container py-5">
-
     <a asp-controller="MyGames"
        asp-action="Details"
        asp-route-id="@Model.Id"
@@ -22,82 +28,169 @@
     <div class="row">
         <div class="col-md-8 col-lg-7">
             <div class="content-panel">
+                <form asp-controller="MyGames"
+                      asp-action="Edit"
+                      asp-route-id="@Model.Id"
+                      method="post"
+                      class="game-add-form edit-game-form">
+                    @Html.AntiForgeryToken()
 
-            <form asp-controller="MyGames"
-                  asp-action="Edit"
-                  asp-route-id="@Model.Id"
-                  method="post">
+                    <div class="mb-4">
+                        <label class="form-label" for="editRatingSlider">My Rating: <strong class="rating-display">@(Model.MyRating?.ToString() ?? "Not rated")@(Model.MyRating.HasValue ? " / 100" : "")</strong></label>
+                        <input type="range"
+                               id="editRatingSlider"
+                               class="form-range rating-slider"
+                               min="0" max="100" step="1"
+                               value="@(Model.MyRating ?? 0)" />
+                        <input type="hidden"
+                               name="MyRating"
+                               class="rating-value"
+                               value="@(Model.MyRating?.ToString() ?? "")"
+                               disabled="@(Model.MyRating is null)" />
+                    </div>
 
-                @Html.AntiForgeryToken()
+                    <div class="mb-4">
+                        <label class="form-label" for="editCompletionSlider">Completion: <strong class="completion-display">@Model.CompletionPercentage%</strong></label>
+                        <input type="range"
+                               id="editCompletionSlider"
+                               name="CompletionPercentage"
+                               class="form-range completion-slider"
+                               min="0" max="100" step="1"
+                               value="@Model.CompletionPercentage" />
+                    </div>
 
-                <div class="mb-4">
-                    <label asp-for="MyRating" class="form-label">
-                        My Rating (0–100)
-                    </label>
-                    <input asp-for="MyRating"
-                           type="number"
-                           min="0"
-                           max="10"
-                           step="0.1"
-                           class="form-control" />
-                    <span asp-validation-for="MyRating" class="text-danger"></span>
-                </div>
+                    <div class="mb-4">
+                        <label class="form-label" for="editPlatform">Platform</label>
+                        <select id="editPlatform" name="Platform" class="form-select">
+                            <option value="">Select platform</option>
+                            <option value="PC" selected="@(Model.Platform == "PC")">PC</option>
+                            <option value="PC (Emulator)" selected="@(Model.Platform == "PC (Emulator)")">PC (Emulator)</option>
+                            <option value="PS5" selected="@(Model.Platform == "PS5")">PS5</option>
+                            <option value="Xbox" selected="@(Model.Platform == "Xbox")">Xbox</option>
+                            <option value="Nintendo" selected="@(Model.Platform == "Nintendo")">Nintendo</option>
+                            <option value="Other" selected="@(Model.Platform == "Other")">Other</option>
+                            @if (!string.IsNullOrWhiteSpace(Model.Platform) && Model.Platform is not ("PC" or "PC (Emulator)" or "PS5" or "Xbox" or "Nintendo" or "Other"))
+                            {
+                                <option value="@Model.Platform" selected>@Model.Platform</option>
+                            }
+                        </select>
+                    </div>
 
-                <div class="mb-4">
-                    <label asp-for="CompletionPercentage" class="form-label">
-                        Completion Percentage
-                    </label>
-                    <input asp-for="CompletionPercentage"
-                           type="number"
-                           min="0"
-                           max="100"
-                           class="form-control" />
-                    <span asp-validation-for="CompletionPercentage" class="text-danger"></span>
-                </div>
+                    <div class="mb-4">
+                        <label class="form-label" for="editDatePrecision">Date Completed</label>
+                        <select id="editDatePrecision" class="form-select date-precision mb-2">
+                            <option value="" selected="@(completionPrecision == "")">I don't remember</option>
+                            <option value="year" selected="@(completionPrecision == "year")">Year only</option>
+                            <option value="month" selected="@(completionPrecision == "month")">Month and year</option>
+                            <option value="day" selected="@(completionPrecision == "day")">Exact date</option>
+                        </select>
 
-                <div class="mb-4">
-                    <label asp-for="Platform" class="form-label">
-                        Platform
-                    </label>
-                    <input asp-for="Platform"
-                           class="form-control"
-                           placeholder="e.g. PC, PlayStation 5, Xbox" />
-                </div>
+                        <input type="number"
+                               class="form-control completion-year mb-2"
+                               min="1950" max="2100"
+                               placeholder="Year (e.g. 2022)"
+                               value="@(Model.DateCompleted?.Year.ToString() ?? "")"
+                               style="display:@(completionPrecision != "" ? "block" : "none");" />
 
-                <div class="mb-4">
-                    <label asp-for="DateCompleted" class="form-label">
-                        Date Completed
-                    </label>
-                    <input asp-for="DateCompleted"
-                           type="date"
-                           class="form-control" />
-                </div>
+                        <select class="form-select completion-month mb-2"
+                                style="display:@(completionPrecision is "month" or "day" ? "block" : "none");">
+                            <option value="">Select month</option>
+                            @for (var month = 1; month <= 12; month++)
+                            {
+                                var monthValue = month.ToString("00");
+                                <option value="@monthValue" selected="@(Model.DateCompleted?.Month == month)">@System.Globalization.CultureInfo.CurrentCulture.DateTimeFormat.GetMonthName(month)</option>
+                            }
+                        </select>
 
-                <div class="mb-4">
-                    <label asp-for="PersonalNotes" class="form-label">
-                        Personal Notes
-                    </label>
-                    <textarea asp-for="PersonalNotes"
-                              class="form-control"
-                              rows="5"
-                              placeholder="Your thoughts about this game..."></textarea>
-                </div>
+                        <input type="number"
+                               class="form-control completion-day"
+                               min="1" max="31"
+                               placeholder="Day (1–31)"
+                               value="@(completionPrecision == "day" ? Model.DateCompleted?.Day.ToString() : "")"
+                               style="display:@(completionPrecision == "day" ? "block" : "none");" />
+                        <input type="hidden"
+                               name="DateCompleted"
+                               class="completion-date-value"
+                               value="@(Model.DateCompleted?.ToString("yyyy-MM-dd") ?? "")" />
+                    </div>
 
-                <button type="submit" class="btn btn-primary">
-                    Save Changes
-                </button>
+                    <div class="mb-4">
+                        <label class="form-label" for="editPersonalNotes">Personal Notes</label>
+                        <textarea id="editPersonalNotes"
+                                  name="PersonalNotes"
+                                  class="form-control"
+                                  rows="3"
+                                  placeholder="Your thoughts about this game...">@Model.PersonalNotes</textarea>
+                    </div>
 
-                <a asp-controller="MyGames"
-                   asp-action="Details"
-                   asp-route-id="@Model.Id"
-                   class="btn btn-outline-secondary ms-2">
-                    Cancel
-                </a>
-
-            </form>
+                    <p class="text-secondary small">All fields are optional.</p>
+                    <div class="d-flex flex-wrap gap-2">
+                        <button type="submit" class="btn btn-primary">Save Changes</button>
+                        <a asp-controller="MyGames" asp-action="Details" asp-route-id="@Model.Id" class="btn btn-outline-secondary">Cancel</a>
+                    </div>
+                </form>
             </div>
-
         </div>
     </div>
-
 </div>
+
+@section Scripts {
+    <script>
+        const editForm = document.querySelector(".edit-game-form");
+        const ratingSlider = editForm.querySelector(".rating-slider");
+        const ratingDisplay = editForm.querySelector(".rating-display");
+        const ratingValue = editForm.querySelector(".rating-value");
+        const completionSlider = editForm.querySelector(".completion-slider");
+        const completionDisplay = editForm.querySelector(".completion-display");
+        const precision = editForm.querySelector(".date-precision");
+        const yearInput = editForm.querySelector(".completion-year");
+        const monthInput = editForm.querySelector(".completion-month");
+        const dayInput = editForm.querySelector(".completion-day");
+        const dateValue = editForm.querySelector(".completion-date-value");
+
+        function updateSliderTrack(slider) {
+            const percentage = ((slider.value - slider.min) / (slider.max - slider.min)) * 100;
+            slider.style.setProperty("--progress", `${percentage}%`);
+        }
+
+        updateSliderTrack(ratingSlider);
+        updateSliderTrack(completionSlider);
+
+        ratingSlider.addEventListener("input", () => {
+            ratingDisplay.textContent = `${ratingSlider.value} / 100`;
+            ratingValue.value = ratingSlider.value;
+            ratingValue.disabled = false;
+            updateSliderTrack(ratingSlider);
+        });
+
+        completionSlider.addEventListener("input", () => {
+            completionDisplay.textContent = `${completionSlider.value}%`;
+            updateSliderTrack(completionSlider);
+        });
+
+        precision.addEventListener("change", () => {
+            yearInput.style.display = precision.value ? "block" : "none";
+            monthInput.style.display = ["month", "day"].includes(precision.value) ? "block" : "none";
+            dayInput.style.display = precision.value === "day" ? "block" : "none";
+            dateValue.value = "";
+        });
+
+        editForm.addEventListener("submit", event => {
+            dateValue.value = "";
+            if (!precision.value) return;
+
+            const year = Number(yearInput.value);
+            const month = Number(monthInput.value || 1);
+            const day = Number(dayInput.value || 1);
+            const date = new Date(year, month - 1, day);
+
+            if (!yearInput.value || year < 1950 || year > 2100 || date.getFullYear() !== year || date.getMonth() !== month - 1 || date.getDate() !== day || (precision.value !== "year" && !monthInput.value) || (precision.value === "day" && !dayInput.value)) {
+                event.preventDefault();
+                alert("Please enter a valid completion date.");
+                return;
+            }
+
+            dateValue.value = `${year}-${String(month).padStart(2, "0")}-${String(day).padStart(2, "0")}`;
+        });
+    </script>
+}
