@@ -93,11 +93,32 @@
                             }
 
                             <div class="card-body">
-                                <h5 class="card-title">@item.Game.Name</h5>
-
-                                <p class="text-secondary small mb-0">
-                                    @(item.Game.ReleaseDate?.Year.ToString() ?? "Unknown")
-                                </p>
+                                <div class="game-card-years">
+                                    <span>Released <strong>@(item.Game.ReleaseDate?.Year.ToString() ?? "Unknown")</strong></span>
+                                    <span>Completed <strong>@(item.DateCompleted?.Year.ToString() ?? "—")</strong></span>
+                                </div>
+                                <h2 class="card-title h5">@item.Game.Name</h2>
+                                <div class="game-card-footer collection-card-footer">
+                                    <div class="score-block">
+                                        <span class="score-label">You rated</span>
+                                        @if (item.MyRating.HasValue)
+                                        {
+                                            var ratingClass = item.MyRating.Value >= 70 ? "score-high" : item.MyRating.Value >= 40 ? "score-mid" : "score-low";
+                                            <span class="score-badge @ratingClass">@item.MyRating</span>
+                                        }
+                                        else { <span class="score-badge score-na">—</span> }
+                                    </div>
+                                    <div class="score-block metacritic-block">
+                                        <span class="score-label">Metacritic</span>
+                                        @if (item.Game.MetacriticScore.HasValue)
+                                        {
+                                            var metacriticClass = item.Game.MetacriticScore.Value >= 70 ? "score-high" : item.Game.MetacriticScore.Value >= 40 ? "score-mid" : "score-low";
+                                            <span class="score-badge @metacriticClass">@item.Game.MetacriticScore</span>
+                                        }
+                                        else { <span class="score-badge score-na">N/A</span> }
+                                    </div>
+                                </div>
+                                <div class="completion-line"><span>Completion</span><strong>@item.CompletionPercentage%</strong></div>
                             </div>
 
                         </div>
@@ -147,13 +168,23 @@
                         }
 
                         <div class="card-body">
-                            <h5 class="card-title">
-                                @Model.HighestRated.Game.Name
-                            </h5>
-
-                            <span class="text-warning fw-bold">
-                                ★ @Model.HighestRated.MyRating
-                            </span>
+                            <h2 class="card-title h5">@Model.HighestRated.Game.Name</h2>
+                            <div class="game-card-footer collection-card-footer">
+                                <div class="score-block">
+                                    <span class="score-label">You rated</span>
+                                    @{ var highestRatingClass = Model.HighestRated.MyRating >= 70 ? "score-high" : Model.HighestRated.MyRating >= 40 ? "score-mid" : "score-low"; }
+                                    <span class="score-badge @highestRatingClass">@Model.HighestRated.MyRating</span>
+                                </div>
+                                <div class="score-block metacritic-block">
+                                    <span class="score-label">Metacritic</span>
+                                    @if (Model.HighestRated.Game.MetacriticScore.HasValue)
+                                    {
+                                        var highestMetacriticClass = Model.HighestRated.Game.MetacriticScore.Value >= 70 ? "score-high" : Model.HighestRated.Game.MetacriticScore.Value >= 40 ? "score-mid" : "score-low";
+                                        <span class="score-badge @highestMetacriticClass">@Model.HighestRated.Game.MetacriticScore</span>
+                                    }
+                                    else { <span class="score-badge score-na">N/A</span> }
+                                </div>
+                            </div>
                         </div>
                     </div>
                 </a>
@@ -185,13 +216,23 @@
                         }
 
                         <div class="card-body">
-                            <h5 class="card-title">
-                                @Model.LowestRated.Game.Name
-                            </h5>
-
-                            <span class="text-warning fw-bold">
-                                ★ @Model.LowestRated.MyRating
-                            </span>
+                            <h2 class="card-title h5">@Model.LowestRated.Game.Name</h2>
+                            <div class="game-card-footer collection-card-footer">
+                                <div class="score-block">
+                                    <span class="score-label">You rated</span>
+                                    @{ var lowestRatingClass = Model.LowestRated.MyRating >= 70 ? "score-high" : Model.LowestRated.MyRating >= 40 ? "score-mid" : "score-low"; }
+                                    <span class="score-badge @lowestRatingClass">@Model.LowestRated.MyRating</span>
+                                </div>
+                                <div class="score-block metacritic-block">
+                                    <span class="score-label">Metacritic</span>
+                                    @if (Model.LowestRated.Game.MetacriticScore.HasValue)
+                                    {
+                                        var lowestMetacriticClass = Model.LowestRated.Game.MetacriticScore.Value >= 70 ? "score-high" : Model.LowestRated.Game.MetacriticScore.Value >= 40 ? "score-mid" : "score-low";
+                                        <span class="score-badge @lowestMetacriticClass">@Model.LowestRated.Game.MetacriticScore</span>
+                                    }
+                                    else { <span class="score-badge score-na">N/A</span> }
+                                </div>
+                            </div>
                         </div>
                     </div>
                 </a>

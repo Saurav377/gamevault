@@ -337,7 +337,6 @@ h1 { line-height: 1.12; }
 .logo-pen-detail { fill: none; stroke: #12394b; stroke-width: 1; stroke-linecap: round; }
 .logo-stick { fill: none; stroke: #12394b; stroke-width: 1.8; stroke-linecap: round; }
 .logo-stick-ball { fill: #51acd6; stroke: #12394b; stroke-width: 1; }
-}
 .navbar-nav .nav-link {
     padding: .6rem .85rem !important;
     border-radius: .55rem;
@@ -366,10 +365,10 @@ h1 { line-height: 1.12; }
 .game-card .card-title { font-size: 1.05rem; }
 .game-card .card-img-top { width: 100%; aspect-ratio: 16 / 9; object-fit: cover; }
 .game-card .card-body { gap: .5rem; }
-.game-card-footer { display: flex; align-items: stretch; justify-content: space-between; gap: .7rem; width: 100%; margin-top: auto; padding-top: .9rem; border-top: 1px solid var(--line); }
+.game-card-footer { display: flex; align-items: stretch; justify-content: space-between; gap: .7rem; width: 100%; margin-top: auto; padding-top: .35rem; border-top: 0; }
 .score-block { display: flex; flex: 0 0 auto; flex-direction: column; align-items: flex-start; gap: .35rem; }
 .score-label { color: var(--muted); font-size: .67rem; font-weight: 750; letter-spacing: .08em; text-transform: uppercase; }
-.score-badge { display: inline-flex; min-width: 2.5rem; min-height: 2rem; justify-content: center; align-items: center; padding: .2rem .55rem; border-radius: .45rem; color: #111318; font-size: 1rem; font-weight: 800; line-height: 1; font-variant-numeric: tabular-nums; }
+.score-badge { display: inline-flex; min-width: 3rem; min-height: 2.55rem; justify-content: center; align-items: center; padding: .15rem .55rem; border-radius: .5rem; color: #111318; font-size: 1.65rem; font-weight: 800; line-height: 1; font-variant-numeric: tabular-nums; }
 .score-high { background: #47bd78; }
 .score-mid { background: #e7a43c; }
 .score-low { background: #df5962; }
@@ -382,8 +381,8 @@ h1 { line-height: 1.12; }
 .game-card-years { display: flex; flex-wrap: wrap; gap: .3rem .85rem; color: var(--muted); font-size: .74rem; }
 .game-card-years strong { color: #e4e1e8; font-weight: 650; }
 .collection-card-footer { justify-content: flex-start; gap: 0; }
-.collection-card-footer .score-block { flex: 1 1 50%; }
-.collection-card-footer .metacritic-block { padding-left: .8rem; border-left: 1px solid var(--line); }
+.collection-card-footer .score-block { flex: 1 1 50%; align-items: center; text-align: center; }
+.collection-card-footer .metacritic-block { padding-left: 0; border-left: 0; }
 .completion-line { display: flex; width: 100%; justify-content: space-between; margin-top: .25rem; color: var(--muted); font-size: .8rem; }
 .completion-line strong { color: var(--text); }
 
