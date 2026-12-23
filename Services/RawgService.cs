@@ -32,6 +32,15 @@ public class RawgService
 
         return response?.Results ?? new List<RawgGame>();
     }
+
+
+    public async Task<RawgGame?> GetGameDetailsAsync(int rawgId)
+    {
+        string url = $"games/{rawgId}?key={Uri.EscapeDataString(_apiKey)}";
+
+        return await _httpClient.GetFromJsonAsync<RawgGame>(url);
+    }
+
 }
 
 public class RawgSearchResponse
@@ -39,6 +48,7 @@ public class RawgSearchResponse
     [JsonPropertyName("results")]
     public List<RawgGame> Results { get; set; } = new();
 }
+
 
 public class RawgGame
 {
@@ -59,4 +69,23 @@ public class RawgGame
 
     [JsonPropertyName("rating")]
     public double Rating { get; set; }
+
+    [JsonPropertyName("description_raw")]
+    public string? Description { get; set; }
+
+    [JsonPropertyName("genres")]
+    public List<RawgNamedItem> Genres { get; set; } = new();
+
+    [JsonPropertyName("developers")]
+    public List<RawgNamedItem> Developers { get; set; } = new();
+
+    [JsonPropertyName("publishers")]
+    public List<RawgNamedItem> Publishers { get; set; } = new();
 }
+
+public class RawgNamedItem
+{
+    [JsonPropertyName("name")]
+    public string Name { get; set; } = string.Empty;
+}
+

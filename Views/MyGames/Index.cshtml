@@ -1,0 +1,88 @@
+
+@model List<GameVault.Models.MyGame>
+
+@{
+    ViewData["Title"] = "MyGames";
+}
+
+<div class="container py-5">
+
+    <div class="mb-5">
+        <h1 class="display-5 fw-bold">MyGames</h1>
+        <p class="text-secondary">
+            Your personal collection of completed games.
+        </p>
+    </div>
+
+    @if (Model.Any())
+    {
+        <div class="row g-4">
+
+            
+    @foreach (var item in Model)
+    {
+        <div class="col-6 col-md-4 col-lg-3">
+
+            <a asp-controller="MyGames"
+            asp-action="Details"
+            asp-route-id="@item.Id"
+            class="text-decoration-none text-reset">
+
+                <div class="card h-100 border-0 shadow-sm game-card">
+
+                    @if (!string.IsNullOrEmpty(item.Game.PosterUrl))
+                    {
+                        <img
+                            src="@item.Game.PosterUrl"
+                            class="card-img-top"
+                            style="height: 320px; object-fit: cover;"
+                            alt="@item.Game.Name"
+                            loading="lazy"
+                        />
+                    }
+
+                    <div class="card-body">
+                        <h5 class="card-title">@item.Game.Name</h5>
+
+                        <p class="text-secondary small">
+                            @(item.Game.ReleaseDate?.Year.ToString() ?? "Release date unknown")
+                        </p>
+
+                        <p class="small">
+                            Completion:
+                            <strong>@item.CompletionPercentage%</strong>
+                        </p>
+
+                        @if (item.MyRating.HasValue)
+                        {
+                            <p class="small">
+                                My Rating: @item.MyRating/10
+                            </p>
+                        }
+                    </div>
+
+                </div>
+            </a>
+
+        </div>
+    }
+
+
+        </div>
+    }
+    else
+    {
+        <div class="text-center py-5">
+            <h4>Your collection is empty</h4>
+            <p class="text-secondary">
+                Start discovering games and add them to MyGames.
+            </p>
+            <a asp-controller="Games"
+               asp-action="SearchPage"
+               class="btn btn-primary">
+                Discover Games
+            </a>
+        </div>
+    }
+
+</div>

@@ -1,0 +1,101 @@
+
+@model GameVault.Models.MyGame
+
+@{
+    ViewData["Title"] = Model.Game.Name;
+}
+
+<div class="container py-5">
+
+    <div class="d-flex gap-2 mb-4 flex-wrap">
+
+        <a asp-controller="MyGames"
+        asp-action="Index"
+        class="btn btn-outline-secondary">
+            ← Back to MyGames
+        </a>
+
+        <a asp-controller="MyGames"
+        asp-action="Edit"
+        asp-route-id="@Model.Id"
+        class="btn btn-primary">
+            Edit Game
+        </a>
+
+        <form asp-controller="MyGames"
+            asp-action="Remove"
+            asp-route-id="@Model.Id"
+            method="post"
+            onsubmit="return confirm('Are you sure you want to remove this game from MyGames?');">
+
+            @Html.AntiForgeryToken()
+
+            <button type="submit" class="btn btn-outline-danger">
+                Remove from MyGames
+            </button>
+
+        </form>
+
+    </div>
+
+
+
+    <div class="row g-5">
+
+        <div class="col-md-4">
+            @if (!string.IsNullOrEmpty(Model.Game.PosterUrl))
+            {
+                <img src="@Model.Game.PosterUrl"
+                     class="img-fluid rounded shadow"
+                     alt="@Model.Game.Name" />
+            }
+        </div>
+
+        <div class="col-md-8">
+
+            <h1 class="display-5 fw-bold">
+                @Model.Game.Name
+            </h1>
+
+            <p class="text-secondary">
+                @(Model.Game.ReleaseDate?.ToString("dd MMMM yyyy") ?? "Release date unknown")
+            </p>
+
+            <hr />
+
+            <h5>Game Information</h5>
+
+            <p><strong>Genres:</strong> @(Model.Game.Genres ?? "Unknown")</p>
+            <p><strong>Developer:</strong> @(Model.Game.Developer ?? "Unknown")</p>
+            <p><strong>Publisher:</strong> @(Model.Game.Publisher ?? "Unknown")</p>
+            <p><strong>Metacritic:</strong> @(Model.Game.MetacriticScore?.ToString() ?? "N/A")</p>
+
+            <hr />
+
+            <h5>My Experience</h5>
+
+            <p><strong>My Rating:</strong> @(Model.MyRating?.ToString() ?? "Not rated") / 10</p>
+            <p><strong>Completion:</strong> @Model.CompletionPercentage%</p>
+            <p><strong>Platform:</strong> @(Model.Platform ?? "Not specified")</p>
+            <p><strong>Date Completed:</strong> @(Model.DateCompleted?.ToString("dd MMMM yyyy") ?? "Not specified")</p>
+
+            @if (!string.IsNullOrWhiteSpace(Model.PersonalNotes))
+            {
+                <hr />
+                <h5>My Notes</h5>
+                <p>@Model.PersonalNotes</p>
+            }
+
+        </div>
+
+    </div>
+
+    @if (!string.IsNullOrWhiteSpace(Model.Game.Description))
+    {
+        <hr class="my-5" />
+
+        <h3>About the Game</h3>
+        <p>@Model.Game.Description</p>
+    }
+
+</div>

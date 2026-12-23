@@ -13,6 +13,13 @@
         </p>
     </div>
 
+    @if (TempData["Message"] != null)
+    {
+        <div class="alert alert-info">
+            @TempData["Message"]
+        </div>
+    }
+
     <form method="get" asp-controller="Games" asp-action="SearchPage">
         <div class="input-group input-group-lg mb-4">
             <input
@@ -61,14 +68,25 @@
                                 </strong>
                             </p>
 
-                            <button class="btn btn-outline-primary btn-sm w-100"
-                                    disabled>
-                                Coming soon
-                            </button>
+                            <form asp-controller="Games"
+                                    asp-action="AddToMyGames"
+                                    method="post">
+
+                                    @Html.AntiForgeryToken()
+
+                                <input type="hidden" name="rawgId" value="@game.Id" />
+                                <input type="hidden" name="query" value="@Model.Query" />
+
+                                <button type="submit"
+                                        class="btn btn-outline-primary btn-sm w-100">
+                                    + Add to MyGames
+                                </button>
+                            </form>
                         </div>
                     </div>
                 </div>
             }
+            
         </div>
     }
     else if (!string.IsNullOrWhiteSpace(Model.Query))
@@ -76,3 +94,5 @@
         <p class="text-secondary">No games found.</p>
     }
 </div>
+
+
