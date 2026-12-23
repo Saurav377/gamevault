@@ -25,12 +25,23 @@ public class GamesController : Controller
     [HttpGet]
     public async Task<IActionResult> Search(string query)
     {
-        if (string.IsNullOrWhiteSpace(query))
-            return Json(new List<RawgGame>());
+        if (string.IsNullOrWhiteSpace(query) || query.Trim().Length < 3)
+        {
+            ViewData["ModalPrefix"] = "search";
+            ViewData["SearchQuery"] = query ?? "";
+
+            return PartialView(
+                "_GameSearchResults",
+                new List<RawgGame>()
+            );
+        }
 
         var games = await _rawgService.SearchGamesAsync(query);
 
-        return Json(games);
+        ViewData["ModalPrefix"] = "search";
+        ViewData["SearchQuery"] = query;
+
+        return PartialView("_GameSearchResults", games);
     }
 
 

@@ -6,6 +6,7 @@
 }
 
 <div class="container py-5">
+
     <div class="mb-5">
         <h1 class="display-5 fw-bold">Discover Games</h1>
         <p class="text-secondary">
@@ -20,557 +21,294 @@
         </div>
     }
 
-    <form method="get" asp-controller="Games" asp-action="SearchPage">
+    <!-- Live Search -->
+    <form id="liveSearchForm">
         <div class="input-group input-group-lg mb-4">
-            <input
-                type="text"
-                name="query"
-                value="@Model.Query"
-                class="form-control"
-                placeholder="Search games..."
-            />
-
-            <button class="btn btn-primary" type="submit">
-                Search
-            </button>
+            <input type="text"
+                   id="gameSearchInput"
+                   class="form-control"
+                   placeholder="Search games..."
+                   autocomplete="off" />
         </div>
     </form>
 
+    <div id="searchLoading"
+         class="text-secondary mb-3"
+         style="display:none;">
+        Searching games...
+    </div>
+
+    <div id="searchResults" aria-live="polite"></div>
+
+    <!-- Trending Games -->
     @if (string.IsNullOrWhiteSpace(Model.Query))
     {
-        <!-- Trending Games -->
-        <div class="mb-5">
+        <div id="trendingGames">
             <h2 class="fw-bold mb-4">🔥 Trending Games</h2>
 
-            <div class="row g-4">
-                @foreach (var game in Model.TrendingGames)
-                {
-                    <div class="col-6 col-md-4 col-lg-3">
-                        <div class="card h-100 border-0 shadow-sm">
-                            @if (!string.IsNullOrEmpty(game.BackgroundImage))
-                            {
-                                <img src="@game.BackgroundImage"
-                                    class="card-img-top"
-                                    style="width:100%; aspect-ratio:16/9; object-fit:cover;"
-                                    alt="@game.Name"
-                                    loading="lazy" />
-                            }
-
-                            <div class="card-body">
-                                <h5 class="card-title">@game.Name</h5>
-
-                                <p class="text-secondary small">
-                                    @(game.Released ?? "Release date unknown")
-                                </p>
-
-                                <p class="small">
-                                    Metacritic:
-                                    <strong>
-                                        @(game.Metacritic?.ToString() ?? "N/A")
-                                    </strong>
-                                </p>
-
-                                <button type="button"
-                                        class="btn btn-outline-primary btn-sm w-100"
-                                        data-bs-toggle="modal"
-                                        data-bs-target="#addGameModal-@game.Id">
-                                    + Add to MyGames
-                                </button>
-                            </div>
-                        </div>
-                    </div>
-
-                    <!-- Add Game Modal -->
-                    <div class="modal fade"
-                        id="addGameModal-@game.Id"
-                        tabindex="-1"
-                        aria-labelledby="addGameLabel-@game.Id"
-                        aria-hidden="true">
-
-                        <div class="modal-dialog modal-dialog-centered">
-                            <div class="modal-content">
-                                <div class="modal-header">
-                                    <h5 class="modal-title"
-                                        id="addGameLabel-@game.Id">
-                                        Add @game.Name to MyGames
-                                    </h5>
-
-                                    <button type="button"
-                                            class="btn-close"
-                                            data-bs-dismiss="modal"
-                                            aria-label="Close"></button>
-                                </div>
-
-                                <!-- Reuse your existing Add Game form -->
-                                <form asp-controller="Games"
-                                    asp-action="AddToMyGames"
-                                    method="post"
-                                    class="game-add-form">
-
-                                    @Html.AntiForgeryToken()
-
-                                    <div class="modal-body">
-                                        <input type="hidden"
-                                            name="rawgId"
-                                            value="@game.Id" />
-
-                                        <input type="hidden"
-                                            name="query"
-                                            value="@Model.Query" />
-
-                                        <div class="mb-4">
-                                            <label class="form-label">
-                                                My Rating:
-                                                <strong class="rating-display">0 / 100</strong>
-                                            </label>
-
-                                            <input type="range"
-                                                class="form-range rating-slider"
-                                                min="0" max="100" step="1" value="0" />
-
-                                            <input type="hidden"
-                                                name="myRating"
-                                                class="rating-value"
-                                                disabled />
-                                        </div>
-
-                                        <div class="mb-4">
-                                            <label class="form-label">
-                                                Completion:
-                                                <strong class="completion-display">100%</strong>
-                                            </label>
-
-                                            <input type="range"
-                                                name="completionPercentage"
-                                                class="form-range completion-slider"
-                                                min="0" max="100" step="1" value="100" />
-                                        </div>
-
-                                        <div class="mb-4">
-                                            <label class="form-label">Platform</label>
-                                            <select name="platform" class="form-select">
-                                                <option value="">Select platform</option>
-                                                <option value="PC">PC</option>
-                                                <option value="PC (Emulator)">PC (Emulator)</option>
-                                                <option value="PS5">PS5</option>
-                                                <option value="Xbox">Xbox</option>
-                                                <option value="Nintendo">Nintendo</option>
-                                                <option value="Other">Other</option>
-                                            </select>
-                                        </div>
-
-                                        <div class="mb-4">
-                                            <label class="form-label">Date Completed</label>
-
-                                            <select class="form-select date-precision mb-2">
-                                                <option value="">I don't remember</option>
-                                                <option value="year">Year only</option>
-                                                <option value="month">Month and year</option>
-                                                <option value="day">Exact date</option>
-                                            </select>
-
-                                            <input type="number"
-                                                class="form-control completion-year mb-2"
-                                                min="1950" max="2100"
-                                                placeholder="Year (e.g. 2022)"
-                                                style="display:none;" />
-
-                                            <select class="form-select completion-month mb-2"
-                                                    style="display:none;">
-                                                <option value="">Select month</option>
-                                                <option value="01">January</option>
-                                                <option value="02">February</option>
-                                                <option value="03">March</option>
-                                                <option value="04">April</option>
-                                                <option value="05">May</option>
-                                                <option value="06">June</option>
-                                                <option value="07">July</option>
-                                                <option value="08">August</option>
-                                                <option value="09">September</option>
-                                                <option value="10">October</option>
-                                                <option value="11">November</option>
-                                                <option value="12">December</option>
-                                            </select>
-
-                                            <input type="number"
-                                                class="form-control completion-day"
-                                                min="1" max="31"
-                                                placeholder="Day (1–31)"
-                                                style="display:none;" />
-
-                                            <input type="hidden"
-                                                name="dateCompleted"
-                                                class="completion-date-value" />
-                                        </div>
-
-                                        <div class="mb-3">
-                                            <label class="form-label">Personal Notes</label>
-                                            <textarea name="personalNotes"
-                                                    class="form-control"
-                                                    rows="3"
-                                                    placeholder="Your thoughts about this game..."></textarea>
-                                        </div>
-
-                                        <p class="text-secondary small mb-0">
-                                            All fields are optional.
-                                        </p>
-                                    </div>
-
-                                    <div class="modal-footer">
-                                        <button type="button"
-                                                class="btn btn-outline-secondary"
-                                                data-bs-dismiss="modal">
-                                            Cancel
-                                        </button>
-
-                                        <button type="submit" class="btn btn-primary">
-                                            Add to MyGames
-                                        </button>
-                                    </div>
-                                </form>
-                            </div>
-                        </div>
-                    </div>
-                }
-            </div>
-        </div>
-    }
-    else if (Model.Results.Any())
-    {
-        <div class="row g-4">
-            @foreach (var game in Model.Results)
-            {
-                <div class="col-6 col-md-4 col-lg-3">
-                    <div class="card h-100 border-0 shadow-sm">
-                        @if (!string.IsNullOrEmpty(game.BackgroundImage))
-                        {
-                            <img
-                                src="@game.BackgroundImage"
-                                class="card-img-top"
-                                style="width: 100%; aspect-ratio: 16 / 9; object-fit: cover;"
-                                alt="@game.Name"
-                                loading="lazy"
-                            />
-                        }
-
-                        <div class="card-body">
-                            <h5 class="card-title">@game.Name</h5>
-
-                            <p class="text-secondary small">
-                                @(game.Released ?? "Release date unknown")
-                            </p>
-
-                            <p class="small">
-                                Metacritic:
-                                <strong>
-                                    @(game.Metacritic?.ToString() ?? "N/A")
-                                </strong>
-                            </p>
-
-                            <button
-                                type="button"
-                                class="btn btn-outline-primary btn-sm w-100"
-                                data-bs-toggle="modal"
-                                data-bs-target="#addGameModal-@game.Id">
-                                + Add to MyGames
-                            </button>
-                        </div>
-                    </div>
-                </div>
-
-                <!-- Modal is outside the card -->
-                <div class="modal fade"
-                     id="addGameModal-@game.Id"
-                     tabindex="-1"
-                     aria-labelledby="addGameLabel-@game.Id"
-                     aria-hidden="true">
-
-                    <div class="modal-dialog modal-dialog-centered">
-                        <div class="modal-content">
-
-                            <div class="modal-header">
-                                <h5 class="modal-title"
-                                    id="addGameLabel-@game.Id">
-                                    Add @game.Name to MyGames
-                                </h5>
-
-                                <button type="button"
-                                        class="btn-close"
-                                        data-bs-dismiss="modal"
-                                        aria-label="Close">
-                                </button>
-                            </div>
-
-                            <form asp-controller="Games"
-                                asp-action="AddToMyGames"
-                                method="post"
-                                class="game-add-form">
-
-                                @Html.AntiForgeryToken()
-
-                                <div class="modal-body">
-
-                                    <input type="hidden" name="rawgId" value="@game.Id" />
-                                    <input type="hidden" name="query" value="@Model.Query" />
-
-                                    <!-- Rating -->
-                                    <div class="mb-4">
-                                        <label class="form-label">
-                                            My Rating: <strong class="rating-display">0.0 / 10</strong>
-                                        </label>
-
-                                        <input type="range"
-                                            class="form-range rating-slider"
-                                            min="0"
-                                            max="100"
-                                            step="1"
-                                            value="0" />
-
-                                        <strong class="rating-display">0 / 100</strong>
-
-                                        <input type="hidden"
-                                            name="myRating"
-                                            class="rating-value"
-                                            disabled />
-                                    </div>
-
-                                    <!-- Completion -->
-                                    <div class="mb-4">
-                                        <label class="form-label">
-                                            Completion: <strong class="completion-display">100%</strong>
-                                        </label>
-
-                                        <input type="range"
-                                            name="completionPercentage"
-                                            class="form-range completion-slider"
-                                            min="0"
-                                            max="100"
-                                            step="1"
-                                            value="100" />
-                                    </div>
-
-                                    <!-- Platform -->
-                                    <div class="mb-4">
-                                        <label class="form-label">Platform</label>
-
-                                        <select name="platform" class="form-select">
-                                            <option value="">Select platform</option>
-                                            <option value="PC">PC</option>
-                                            <option value="PC (Emulator)">PC (Emulator)</option>
-                                            <option value="PS5">PS5</option>
-                                            <option value="Xbox">Xbox</option>
-                                            <option value="Nintendo">Nintendo</option>
-                                            <option value="Other">Other</option>
-                                        </select>
-                                    </div>
-
-                                    <!-- Completion Date -->
-                                    <div class="mb-4">
-                                        <label class="form-label">Date Completed</label>
-
-                                        <select class="form-select date-precision mb-2">
-                                            <option value="">I don't remember</option>
-                                            <option value="year">Year only</option>
-                                            <option value="month">Month and year</option>
-                                            <option value="day">Exact date</option>
-                                        </select>
-
-                                        <input type="number"
-                                            class="form-control completion-year mb-2"
-                                            min="1950"
-                                            max="2100"
-                                            placeholder="Year (e.g. 2022)"
-                                            style="display:none;" />
-
-                                        <select class="form-select completion-month mb-2"
-                                                style="display:none;">
-                                            <option value="">Select month</option>
-                                            <option value="01">January</option>
-                                            <option value="02">February</option>
-                                            <option value="03">March</option>
-                                            <option value="04">April</option>
-                                            <option value="05">May</option>
-                                            <option value="06">June</option>
-                                            <option value="07">July</option>
-                                            <option value="08">August</option>
-                                            <option value="09">September</option>
-                                            <option value="10">October</option>
-                                            <option value="11">November</option>
-                                            <option value="12">December</option>
-                                        </select>
-
-                                        <input type="number"
-                                            class="form-control completion-day"
-                                            min="1"
-                                            max="31"
-                                            placeholder="Day (1–31)"
-                                            style="display:none;" />
-
-                                        <input type="hidden"
-                                            name="dateCompleted"
-                                            class="completion-date-value" />
-                                    </div>
-
-                                    <!-- Notes -->
-                                    <div class="mb-3">
-                                        <label class="form-label">Personal Notes</label>
-
-                                        <textarea name="personalNotes"
-                                                class="form-control"
-                                                rows="3"
-                                                placeholder="Your thoughts about this game..."></textarea>
-                                    </div>
-
-                                    <p class="text-secondary small mb-0">
-                                        All fields are optional.
-                                    </p>
-
-                                </div>
-
-                                <div class="modal-footer">
-                                    <button type="button"
-                                            class="btn btn-outline-secondary"
-                                            data-bs-dismiss="modal">
-                                        Cancel
-                                    </button>
-
-                                    <button type="submit" class="btn btn-primary">
-                                        Add to MyGames
-                                    </button>
-                                </div>
-
-                            </form>
-                        </div>
-                    </div>
-                </div>
+            @{
+                ViewData["ModalPrefix"] = "trending";
+                ViewData["SearchQuery"] = "";
             }
-            
+
+            @await Html.PartialAsync(
+                "_GameSearchResults",
+                Model.TrendingGames
+            )
         </div>
     }
-    else
-    {
-        <p class="text-secondary">No games found.</p>
-    }
+
+    <p class="text-secondary small mt-5">
+        Game data and images provided by
+        <a href="https://rawg.io/" target="_blank" rel="noopener noreferrer">RAWG</a>.
+    </p>
+
 </div>
 
 @section Scripts {
     <script>
-document.querySelectorAll(".game-add-form").forEach(form => {
+        // Initialize sliders, platform-independent fields and date controls
+        function initializeGameForms(container = document) {
 
-    // Rating slider
-    const ratingSlider = form.querySelector(".rating-slider");
-    const ratingDisplay = form.querySelector(".rating-display");
-    const ratingValue = form.querySelector(".rating-value");
+            container.querySelectorAll(".game-add-form").forEach(form => {
 
-    ratingSlider.addEventListener("input", () => {
-        ratingDisplay.textContent =
-            `${ratingSlider.value} / 100`;
+                // Avoid registering event listeners twice
+                if (form.dataset.initialized === "true") return;
+                form.dataset.initialized = "true";
 
-        ratingValue.value = ratingSlider.value;
-        ratingValue.disabled = false;
-    });
+                // Rating slider
+                const ratingSlider = form.querySelector(".rating-slider");
+                const ratingDisplay = form.querySelector(".rating-display");
+                const ratingValue = form.querySelector(".rating-value");
 
-    // Completion slider
-    const completionSlider = form.querySelector(".completion-slider");
-    const completionDisplay = form.querySelector(".completion-display");
+                ratingSlider.addEventListener("input", () => {
+                    ratingDisplay.textContent =
+                        `${ratingSlider.value} / 100`;
 
-    completionSlider.addEventListener("input", () => {
-        completionDisplay.textContent =
-            `${completionSlider.value}%`;
-    });
+                    ratingValue.value = ratingSlider.value;
+                    ratingValue.disabled = false;
+                });
 
-    // Completion date
-    const precision = form.querySelector(".date-precision");
-    const yearInput = form.querySelector(".completion-year");
-    const monthInput = form.querySelector(".completion-month");
-    const dayInput = form.querySelector(".completion-day");
-    const dateValue = form.querySelector(".completion-date-value");
+                // Completion slider
+                const completionSlider = form.querySelector(".completion-slider");
+                const completionDisplay = form.querySelector(".completion-display");
 
-    precision.addEventListener("change", () => {
-        yearInput.style.display =
-            precision.value ? "block" : "none";
+                completionSlider.addEventListener("input", () => {
+                    completionDisplay.textContent =
+                        `${completionSlider.value}%`;
+                });
 
-        monthInput.style.display =
-            precision.value === "month" || precision.value === "day"
-                ? "block" : "none";
+                // Completion date
+                const precision = form.querySelector(".date-precision");
+                const yearInput = form.querySelector(".completion-year");
+                const monthInput = form.querySelector(".completion-month");
+                const dayInput = form.querySelector(".completion-day");
+                const dateValue = form.querySelector(".completion-date-value");
 
-        dayInput.style.display =
-            precision.value === "day" ? "block" : "none";
+                precision.addEventListener("change", () => {
+                    yearInput.style.display =
+                        precision.value ? "block" : "none";
 
-        monthInput.value = "";
-        dayInput.value = "";
-        yearInput.value = "";
-        dateValue.value = "";
-    });
+                    monthInput.style.display =
+                        precision.value === "month" ||
+                        precision.value === "day"
+                            ? "block" : "none";
 
-    form.addEventListener("submit", event => {
-        const year = yearInput.value;
-        const month = monthInput.value;
-        const day = dayInput.value;
+                    dayInput.style.display =
+                        precision.value === "day" ? "block" : "none";
 
-        dateValue.value = "";
+                    yearInput.value = "";
+                    monthInput.value = "";
+                    dayInput.value = "";
+                    dateValue.value = "";
+                });
 
-        if (!precision.value) return;
+                // Validate and prepare the date before submitting
+                form.addEventListener("submit", event => {
 
-        if (!year || (precision.value !== "year" && !month) ||
-            (precision.value === "day" && !day)) {
-            event.preventDefault();
-            return;
+                    dateValue.value = "";
+
+                    if (!precision.value) return;
+
+                    const year = yearInput.value;
+                    const month = monthInput.value;
+                    const day = dayInput.value;
+
+                    if (!year) {
+                        event.preventDefault();
+                        yearInput.focus();
+                        return;
+                    }
+
+                    if (precision.value !== "year" && !month) {
+                        event.preventDefault();
+                        monthInput.focus();
+                        return;
+                    }
+
+                    if (precision.value === "day" && !day) {
+                        event.preventDefault();
+                        dayInput.focus();
+                        return;
+                    }
+
+                    let date;
+
+                    if (precision.value === "year") {
+                        date = `${year}-01-01`;
+                    }
+                    else if (precision.value === "month") {
+                        date = `${year}-${month}-01`;
+                    }
+                    else {
+                        date = `${year}-${month}-${day}`;
+                    }
+
+                    // Validate the actual calendar date
+                    const parsed = new Date(`${date}T00:00:00`);
+
+                    if (
+                        parsed.getFullYear() !== Number(year) ||
+                        parsed.getMonth() + 1 !== Number(month || 1) ||
+                        parsed.getDate() !== Number(day || 1) ||
+                        Number(year) < 1950 ||
+                        Number(year) > 2100
+                    ) {
+                        event.preventDefault();
+                        alert("Please enter a valid completion date.");
+                        return;
+                    }
+
+                    dateValue.value = date;
+                });
+            });
         }
 
-        let date;
+        // Initialize the forms already on the page (Trending Games)
+        initializeGameForms();
 
-        if (precision.value === "year") {
-            date = `${year}-01-01`;
-        } else if (precision.value === "month") {
-            date = `${year}-${month}-01`;
-        } else {
-            date = `${year}-${month}-${day}`;
-        }
+        // Live search
+        const searchInput = document.getElementById("gameSearchInput");
+        const searchResults = document.getElementById("searchResults");
+        const trendingGames = document.getElementById("trendingGames");
+        const searchLoading = document.getElementById("searchLoading");
 
-        // Validate that the date actually exists
-        const parsed = new Date(`${date}T00:00:00`);
+        let searchTimer;
+        let currentController;
 
-        if (parsed.getFullYear() !== Number(year) ||
-            parsed.getMonth() + 1 !== Number(month || 1) ||
-            parsed.getDate() !== Number(day || 1)) {
-            event.preventDefault();
-            alert("Please enter a valid completion date.");
-            return;
-        }
+        // Cache previously searched queries
+        const searchCache = new Map();
 
-        dateValue.value = date;
-    });
+        searchInput.addEventListener("input", () => {
 
-    form.addEventListener("submit", event => {
-        const year = yearInput.value;
-        const month = monthInput.value;
+            clearTimeout(searchTimer);
 
-        dateValue.value = "";
+            const query = searchInput.value.trim();
 
-        if (precision.value === "year") {
-            if (year) {
-                dateValue.value = `${year}-01-01`;
-            } else {
-                event.preventDefault();
-                yearInput.focus();
+            // Empty search: show trending games again
+            if (query.length === 0) {
+
+                if (currentController) {
+                    currentController.abort();
+                }
+
+                searchResults.innerHTML = "";
+                searchLoading.style.display = "none";
+
+                if (trendingGames) {
+                    trendingGames.style.display = "block";
+                }
+
+                return;
             }
-        }
 
-        if (precision.value === "month") {
-            if (year && month) {
-                dateValue.value = `${year}-${month}-01`;
-            } else {
-                event.preventDefault();
+            if (trendingGames) {
+                trendingGames.style.display = "none";
+            }
 
-                if (!year) {
-                    yearInput.focus();
-                } else {
-                    monthInput.focus();
+            // Require at least 3 characters
+            if (query.length < 3) {
+
+                if (currentController) {
+                    currentController.abort();
+                }
+
+                searchResults.innerHTML =
+                    '<p class="text-secondary">Type at least 3 characters...</p>';
+
+                searchLoading.style.display = "none";
+                return;
+            }
+
+            // Wait until the user stops typing
+            searchTimer = setTimeout(() => {
+                performSearch(query);
+            }, 500);
+        });
+
+        async function performSearch(query) {
+
+            // Use cached results if available
+            if (searchCache.has(query)) {
+                searchResults.innerHTML = searchCache.get(query);
+                initializeGameForms(searchResults);
+                return;
+            }
+
+            // Cancel previous request
+            if (currentController) {
+                currentController.abort();
+            }
+
+            const controller = new AbortController();
+            currentController = controller;
+
+            searchLoading.style.display = "block";
+
+            try {
+                const response = await fetch(
+                    `/Games/Search?query=${encodeURIComponent(query)}`,
+                    { signal: controller.signal }
+                );
+
+                if (!response.ok) {
+                    throw new Error("Search failed");
+                }
+
+                const html = await response.text();
+
+                // Ignore outdated responses
+                if (searchInput.value.trim() !== query) return;
+
+                searchResults.innerHTML = html;
+
+                // Initialize newly inserted modal forms
+                initializeGameForms(searchResults);
+
+                // Keep cache limited to 20 searches
+                searchCache.set(query, html);
+
+                if (searchCache.size > 20) {
+                    const oldestKey = searchCache.keys().next().value;
+                    searchCache.delete(oldestKey);
+                }
+
+            }
+            catch (error) {
+
+                if (error.name !== "AbortError") {
+                    searchResults.innerHTML =
+                        '<p class="text-danger">Unable to search games. Please try again.</p>';
+                }
+
+            }
+            finally {
+
+                if (currentController === controller) {
+                    searchLoading.style.display = "none";
+                    currentController = null;
                 }
             }
         }
-    });
-});
- </script>
+    </script>
 }

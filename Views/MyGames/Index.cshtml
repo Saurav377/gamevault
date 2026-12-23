@@ -5,7 +5,6 @@
     ViewData["Title"] = "MyGames";
 }
 
-
 <div class="mb-5">
 
     <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
@@ -17,14 +16,9 @@
             </p>
         </div>
 
-        <form method="get" asp-controller="MyGames" asp-action="Index"
-              class="d-flex gap-2">
-
-            <input type="hidden" name="search" value="@ViewBag.Search" />
-
-            <select name="sortBy"
-                    class="form-select"
-                    onchange="this.form.submit()">
+        <!-- Sorting -->
+        <div>
+            <select id="myGamesSort" class="form-select">
 
                 <option value="recent" selected="@(ViewBag.SortBy == "recent")">
                     Recently Added
@@ -43,110 +37,195 @@
                 </option>
 
             </select>
-        </form>
+        </div>
 
     </div>
 
-    <form method="get" asp-controller="MyGames" asp-action="Index"
-          class="input-group">
+    <!-- Live Search -->
+    <div class="input-group mb-4">
 
         <input type="text"
-               name="search"
+               id="myGamesSearch"
                value="@ViewBag.Search"
                class="form-control"
-               placeholder="Search your collection..." />
+               placeholder="Search your collection..."
+               autocomplete="off" />
 
-        <input type="hidden" name="sortBy" value="@ViewBag.SortBy" />
-
-        <button type="submit" class="btn btn-primary">
-            Search
+        <button type="button"
+                id="clearMyGamesSearch"
+                class="btn btn-outline-secondary"
+                style="display:none;">
+            Clear
         </button>
 
-        @if (!string.IsNullOrWhiteSpace(ViewBag.Search as string))
+    </div>
+
+    <!-- Search Results -->
+    <div id="myGamesResults">
+
+        @if (Model.Any())
         {
-            <a asp-controller="MyGames"
-               asp-action="Index"
-               asp-route-sortBy="@ViewBag.SortBy"
-               class="btn btn-outline-secondary">
-                Clear
-            </a>
+            <div class="row g-4">
+
+                @foreach (var item in Model)
+                {
+                    <div class="col-6 col-md-4 col-lg-3">
+
+                        <a asp-controller="MyGames"
+                           asp-action="Details"
+                           asp-route-id="@item.Id"
+                           class="text-decoration-none text-reset">
+
+                            <div class="card h-100 border-0 shadow-sm game-card">
+
+                                @if (!string.IsNullOrEmpty(item.Game.PosterUrl))
+                                {
+                                    <img
+                                        src="@item.Game.PosterUrl"
+                                        class="card-img-top"
+                                        style="width:100%; aspect-ratio:16/9; object-fit:cover;"
+                                        alt="@item.Game.Name"
+                                        loading="lazy"
+                                    />
+                                }
+
+                                <div class="card-body">
+                                    <h5 class="card-title">@item.Game.Name</h5>
+
+                                    <p class="text-secondary small">
+                                        @(item.Game.ReleaseDate?.Year.ToString() ?? "Release date unknown")
+                                    </p>
+
+                                    <p class="small">
+                                        Completion:
+                                        <strong>@item.CompletionPercentage%</strong>
+                                    </p>
+
+                                    @if (item.MyRating.HasValue)
+                                    {
+                                        <p class="small">
+                                            My Rating:
+                                            <strong>@item.MyRating / 100</strong>
+                                        </p>
+                                    }
+                                    else
+                                    {
+                                        <p class="small text-secondary">
+                                            Not rated
+                                        </p>
+                                    }
+                                </div>
+
+                            </div>
+                        </a>
+
+                    </div>
+                }
+
+            </div>
+        }
+        else if (!string.IsNullOrWhiteSpace(ViewBag.Search as string))
+        {
+            <p class="text-secondary">No games found.</p>
+        }
+        else
+        {
+            <div class="text-center py-5">
+                <h4>Your collection is empty</h4>
+                <p class="text-secondary">
+                    Start discovering games and add them to MyGames.
+                </p>
+                <a asp-controller="Games"
+                   asp-action="SearchPage"
+                   class="btn btn-primary">
+                    Discover Games
+                </a>
+            </div>
         }
 
-    </form>
+    </div>
 
 </div>
 
+@section Scripts {
+    <script>
+        const searchInput = document.getElementById("myGamesSearch");
+        const sortSelect = document.getElementById("myGamesSort");
+        const resultsContainer = document.getElementById("myGamesResults");
+        const clearButton = document.getElementById("clearMyGamesSearch");
 
+        let currentController;
 
-    @if (Model.Any())
-    {
-        <div class="row g-4">
+        async function updateMyGames() {
 
-            
-    @foreach (var item in Model)
-    {
-        <div class="col-6 col-md-4 col-lg-3">
+            if (currentController) {
+                currentController.abort();
+            }
 
-            <a asp-controller="MyGames"
-            asp-action="Details"
-            asp-route-id="@item.Id"
-            class="text-decoration-none text-reset">
+            const controller = new AbortController();
+            currentController = controller;
 
-                <div class="card h-100 border-0 shadow-sm game-card">
+            const search = searchInput.value;
+            const sortBy = sortSelect.value;
 
-                    @if (!string.IsNullOrEmpty(item.Game.PosterUrl))
-                    {
-                        <img
-                            src="@item.Game.PosterUrl"
-                            class="card-img-top"
-                            style="width: 100%; aspect-ratio: 16 / 9; object-fit: cover;"
-                            alt="@item.Game.Name"
-                            loading="lazy"
-                        />
+            clearButton.style.display =
+                search.length > 0 ? "block" : "none";
+
+            try {
+                const params = new URLSearchParams({
+                    search: search,
+                    sortBy: sortBy
+                });
+
+                const response = await fetch(
+                    `/MyGames/Search?${params}`,
+                    { signal: controller.signal }
+                );
+
+                if (!response.ok) {
+                    throw new Error("Search failed");
+                }
+
+                const html = await response.text();
+
+                if (currentController === controller) {
+                    resultsContainer.innerHTML = html;
+
+                    const url = new URL(window.location);
+                    url.searchParams.set("sortBy", sortBy);
+
+                    if (search) {
+                        url.searchParams.set("search", search);
+                    } else {
+                        url.searchParams.delete("search");
                     }
 
-                    <div class="card-body">
-                        <h5 class="card-title">@item.Game.Name</h5>
+                    history.replaceState({}, "", url);
+                }
 
-                        <p class="text-secondary small">
-                            @(item.Game.ReleaseDate?.Year.ToString() ?? "Release date unknown")
-                        </p>
+            } catch (error) {
+                if (error.name !== "AbortError") {
+                    resultsContainer.innerHTML =
+                        '<p class="text-danger">Unable to load your games. Please try again.</p>';
+                }
+            }
+        }
 
-                        <p class="small">
-                            Completion:
-                            <strong>@item.CompletionPercentage%</strong>
-                        </p>
+        // Search immediately while typing
+        searchInput.addEventListener("input", updateMyGames);
 
-                        @if (item.MyRating.HasValue)
-                        {
-                            <p class="small">
-                                My Rating: @item.MyRating
-                            </p>
-                        }
-                    </div>
+        // Update when sorting changes
+        sortSelect.addEventListener("change", updateMyGames);
 
-                </div>
-            </a>
+        // Clear search
+        clearButton.addEventListener("click", () => {
+            searchInput.value = "";
+            updateMyGames();
+            searchInput.focus();
+        });
 
-        </div>
-    }
-
-
-        </div>
-    }
-    else
-    {
-        <div class="text-center py-5">
-            <h4>Your collection is empty</h4>
-            <p class="text-secondary">
-                Start discovering games and add them to MyGames.
-            </p>
-            <a asp-controller="Games"
-               asp-action="SearchPage"
-               class="btn btn-primary">
-                Discover Games
-            </a>
-        </div>
-    }
-
-</div>
+        // Initial clear button visibility
+        clearButton.style.display =
+            searchInput.value.length > 0 ? "block" : "none";
+    </script>
+}

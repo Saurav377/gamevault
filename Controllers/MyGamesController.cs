@@ -44,6 +44,31 @@ public class MyGamesController : Controller
         return View(myGames);
     }
 
+    [HttpGet]
+    public async Task<IActionResult> Search(string? search, string sortBy = "recent")
+    {
+        IQueryable<MyGame> query = _context.MyGames
+            .Include(m => m.Game);
+
+        if (!string.IsNullOrWhiteSpace(search))
+        {
+            query = query.Where(m =>
+                EF.Functions.Like(m.Game.Name, $"%{search}%"));
+        }
+
+        query = sortBy switch
+        {
+            "name" => query.OrderBy(m => m.Game.Name),
+            "rating" => query.OrderByDescending(m => m.MyRating),
+            "release" => query.OrderByDescending(m => m.Game.ReleaseDate),
+            _ => query.OrderByDescending(m => m.DateAdded)
+        };
+
+        var myGames = await query.ToListAsync();
+
+        return PartialView("_MyGamesList", myGames);
+    }
+
 
 
 

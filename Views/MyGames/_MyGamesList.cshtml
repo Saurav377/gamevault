@@ -1,0 +1,58 @@
+@model List<GameVault.Models.MyGame>
+
+@if (Model.Any())
+{
+    <div class="row g-4">
+        @foreach (var item in Model)
+        {
+            <div class="col-6 col-md-4 col-lg-3">
+                <a asp-controller="MyGames"
+                   asp-action="Details"
+                   asp-route-id="@item.Id"
+                   class="text-decoration-none text-reset">
+
+                    <div class="card h-100 border-0 shadow-sm game-card">
+
+                        @if (!string.IsNullOrEmpty(item.Game.PosterUrl))
+                        {
+                            <img src="@item.Game.PosterUrl"
+                                 class="card-img-top"
+                                 alt="@item.Game.Name"
+                                 style="width:100%; aspect-ratio:16/9; object-fit:cover;"
+                                 loading="lazy" />
+                        }
+
+                        <div class="card-body">
+                            <h5 class="card-title">@item.Game.Name</h5>
+
+                            <p class="text-secondary small mb-2">
+                                @(item.Game.ReleaseDate?.Year.ToString() ?? "Release date unknown")
+                            </p>
+
+                            @if (item.MyRating.HasValue)
+                            {
+                                <span class="text-warning fw-bold">
+                                    ★ @item.MyRating / 100
+                                </span>
+                            }
+                            else
+                            {
+                                <span class="text-secondary small">
+                                    Not rated
+                                </span>
+                            }
+
+                            <p class="small text-secondary mt-2 mb-0">
+                                @item.CompletionPercentage% completed
+                            </p>
+                        </div>
+                    </div>
+                </a>
+            </div>
+        }
+    </div>
+}
+else
+{
+    <p class="text-secondary">No games found.</p>
+}
