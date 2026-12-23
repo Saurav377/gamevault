@@ -178,3 +178,45 @@ body > footer {
     width: 100%;
     margin-top: auto;
 }
+
+/* GameVault modal theme */
+.modal-content {
+    background-color: #18181f;
+    color: var(--text);
+    border: 1px solid #2a2a35;
+    border-radius: 12px;
+}
+
+.modal-header,
+.modal-footer {
+    border-color: #2a2a35;
+}
+
+.modal .form-control {
+    background-color: var(--bg);
+    color: var(--text);
+    border: 1px solid #30303a;
+}
+
+.modal .form-control::placeholder {
+    color: #777783;
+}
+
+.modal .form-control:focus {
+    background-color: var(--bg);
+    color: var(--text);
+    border-color: #6c63ff;
+    box-shadow: 0 0 0 0.2rem rgba(108, 99, 255, 0.15);
+}
+
+.modal .form-label {
+    color: var(--text);
+}
+
+.modal .text-secondary {
+    color: #92929e !important;
+}
+
+.modal .btn-close {
+    filter: invert(1);
+}

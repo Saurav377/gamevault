@@ -54,7 +54,14 @@ public class GamesController : Controller
 
     [HttpPost]
     [ValidateAntiForgeryToken]
-    public async Task<IActionResult> AddToMyGames(int rawgId, string? query)
+    public async Task<IActionResult> AddToMyGames(
+        int rawgId,
+        string? query,
+        decimal? myRating,
+        int? completionPercentage,
+        string? platform,
+        DateTime? dateCompleted,
+        string? personalNotes)
     {
         // Check whether the game already exists
         var existingGame = await _context.Games
@@ -106,7 +113,11 @@ public class GamesController : Controller
         var myGame = new MyGame
         {
             Game = game,
-            CompletionPercentage = 100
+            MyRating = myRating,
+            CompletionPercentage = completionPercentage ?? 100,
+            Platform = platform,
+            DateCompleted = dateCompleted,
+            PersonalNotes = personalNotes
         };
 
         _context.MyGames.Add(myGame);
