@@ -36,7 +36,206 @@
         </div>
     </form>
 
-    @if (Model.Results.Any())
+    @if (string.IsNullOrWhiteSpace(Model.Query))
+    {
+        <!-- Trending Games -->
+        <div class="mb-5">
+            <h2 class="fw-bold mb-4">🔥 Trending Games</h2>
+
+            <div class="row g-4">
+                @foreach (var game in Model.TrendingGames)
+                {
+                    <div class="col-6 col-md-4 col-lg-3">
+                        <div class="card h-100 border-0 shadow-sm">
+                            @if (!string.IsNullOrEmpty(game.BackgroundImage))
+                            {
+                                <img src="@game.BackgroundImage"
+                                    class="card-img-top"
+                                    style="width:100%; aspect-ratio:16/9; object-fit:cover;"
+                                    alt="@game.Name"
+                                    loading="lazy" />
+                            }
+
+                            <div class="card-body">
+                                <h5 class="card-title">@game.Name</h5>
+
+                                <p class="text-secondary small">
+                                    @(game.Released ?? "Release date unknown")
+                                </p>
+
+                                <p class="small">
+                                    Metacritic:
+                                    <strong>
+                                        @(game.Metacritic?.ToString() ?? "N/A")
+                                    </strong>
+                                </p>
+
+                                <button type="button"
+                                        class="btn btn-outline-primary btn-sm w-100"
+                                        data-bs-toggle="modal"
+                                        data-bs-target="#addGameModal-@game.Id">
+                                    + Add to MyGames
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Add Game Modal -->
+                    <div class="modal fade"
+                        id="addGameModal-@game.Id"
+                        tabindex="-1"
+                        aria-labelledby="addGameLabel-@game.Id"
+                        aria-hidden="true">
+
+                        <div class="modal-dialog modal-dialog-centered">
+                            <div class="modal-content">
+                                <div class="modal-header">
+                                    <h5 class="modal-title"
+                                        id="addGameLabel-@game.Id">
+                                        Add @game.Name to MyGames
+                                    </h5>
+
+                                    <button type="button"
+                                            class="btn-close"
+                                            data-bs-dismiss="modal"
+                                            aria-label="Close"></button>
+                                </div>
+
+                                <!-- Reuse your existing Add Game form -->
+                                <form asp-controller="Games"
+                                    asp-action="AddToMyGames"
+                                    method="post"
+                                    class="game-add-form">
+
+                                    @Html.AntiForgeryToken()
+
+                                    <div class="modal-body">
+                                        <input type="hidden"
+                                            name="rawgId"
+                                            value="@game.Id" />
+
+                                        <input type="hidden"
+                                            name="query"
+                                            value="@Model.Query" />
+
+                                        <div class="mb-4">
+                                            <label class="form-label">
+                                                My Rating:
+                                                <strong class="rating-display">0 / 100</strong>
+                                            </label>
+
+                                            <input type="range"
+                                                class="form-range rating-slider"
+                                                min="0" max="100" step="1" value="0" />
+
+                                            <input type="hidden"
+                                                name="myRating"
+                                                class="rating-value"
+                                                disabled />
+                                        </div>
+
+                                        <div class="mb-4">
+                                            <label class="form-label">
+                                                Completion:
+                                                <strong class="completion-display">100%</strong>
+                                            </label>
+
+                                            <input type="range"
+                                                name="completionPercentage"
+                                                class="form-range completion-slider"
+                                                min="0" max="100" step="1" value="100" />
+                                        </div>
+
+                                        <div class="mb-4">
+                                            <label class="form-label">Platform</label>
+                                            <select name="platform" class="form-select">
+                                                <option value="">Select platform</option>
+                                                <option value="PC">PC</option>
+                                                <option value="PC (Emulator)">PC (Emulator)</option>
+                                                <option value="PS5">PS5</option>
+                                                <option value="Xbox">Xbox</option>
+                                                <option value="Nintendo">Nintendo</option>
+                                                <option value="Other">Other</option>
+                                            </select>
+                                        </div>
+
+                                        <div class="mb-4">
+                                            <label class="form-label">Date Completed</label>
+
+                                            <select class="form-select date-precision mb-2">
+                                                <option value="">I don't remember</option>
+                                                <option value="year">Year only</option>
+                                                <option value="month">Month and year</option>
+                                                <option value="day">Exact date</option>
+                                            </select>
+
+                                            <input type="number"
+                                                class="form-control completion-year mb-2"
+                                                min="1950" max="2100"
+                                                placeholder="Year (e.g. 2022)"
+                                                style="display:none;" />
+
+                                            <select class="form-select completion-month mb-2"
+                                                    style="display:none;">
+                                                <option value="">Select month</option>
+                                                <option value="01">January</option>
+                                                <option value="02">February</option>
+                                                <option value="03">March</option>
+                                                <option value="04">April</option>
+                                                <option value="05">May</option>
+                                                <option value="06">June</option>
+                                                <option value="07">July</option>
+                                                <option value="08">August</option>
+                                                <option value="09">September</option>
+                                                <option value="10">October</option>
+                                                <option value="11">November</option>
+                                                <option value="12">December</option>
+                                            </select>
+
+                                            <input type="number"
+                                                class="form-control completion-day"
+                                                min="1" max="31"
+                                                placeholder="Day (1–31)"
+                                                style="display:none;" />
+
+                                            <input type="hidden"
+                                                name="dateCompleted"
+                                                class="completion-date-value" />
+                                        </div>
+
+                                        <div class="mb-3">
+                                            <label class="form-label">Personal Notes</label>
+                                            <textarea name="personalNotes"
+                                                    class="form-control"
+                                                    rows="3"
+                                                    placeholder="Your thoughts about this game..."></textarea>
+                                        </div>
+
+                                        <p class="text-secondary small mb-0">
+                                            All fields are optional.
+                                        </p>
+                                    </div>
+
+                                    <div class="modal-footer">
+                                        <button type="button"
+                                                class="btn btn-outline-secondary"
+                                                data-bs-dismiss="modal">
+                                            Cancel
+                                        </button>
+
+                                        <button type="submit" class="btn btn-primary">
+                                            Add to MyGames
+                                        </button>
+                                    </div>
+                                </form>
+                            </div>
+                        </div>
+                    </div>
+                }
+            </div>
+        </div>
+    }
+    else if (Model.Results.Any())
     {
         <div class="row g-4">
             @foreach (var game in Model.Results)
@@ -248,7 +447,7 @@
             
         </div>
     }
-    else if (!string.IsNullOrWhiteSpace(Model.Query))
+    else
     {
         <p class="text-secondary">No games found.</p>
     }

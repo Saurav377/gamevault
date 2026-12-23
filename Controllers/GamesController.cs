@@ -37,10 +37,14 @@ public class GamesController : Controller
     [HttpGet]
     public async Task<IActionResult> SearchPage(string? query)
     {
+        
         var viewModel = new GameSearchViewModel
         {
             Query = query ?? string.Empty
         };
+
+        viewModel.TrendingGames =
+            await _rawgService.GetTrendingGamesAsync();
 
         if (!string.IsNullOrWhiteSpace(query))
         {
