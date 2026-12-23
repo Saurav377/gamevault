@@ -14,11 +14,14 @@
         ← Back to Game
     </a>
 
-    <h1 class="display-5 fw-bold mb-2">Edit Game</h1>
-    <p class="text-secondary mb-5">@Model.Game.Name</p>
+    <div class="page-heading">
+        <h1 class="display-5 fw-bold mb-2">Edit Game</h1>
+        <p class="text-secondary mb-0">Update your progress and notes for <strong class="text-light">@Model.Game.Name</strong>.</p>
+    </div>
 
     <div class="row">
-        <div class="col-md-8 col-lg-6">
+        <div class="col-md-8 col-lg-7">
+            <div class="content-panel">
 
             <form asp-controller="MyGames"
                   asp-action="Edit"
@@ -92,6 +95,7 @@
                 </a>
 
             </form>
+            </div>
 
         </div>
     </div>

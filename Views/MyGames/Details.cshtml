@@ -7,7 +7,7 @@
 
 <div class="container py-5">
 
-    <div class="d-flex gap-2 mb-4 flex-wrap">
+    <div class="d-flex gap-2 mb-4 flex-wrap page-actions">
 
         <a asp-controller="MyGames"
         asp-action="Index"
@@ -40,18 +40,18 @@
 
 
 
-    <div class="row g-5">
+    <div class="row g-4 g-lg-5">
 
-        <div class="col-md-4">
+        <div class="col-md-4 col-lg-3">
             @if (!string.IsNullOrEmpty(Model.Game.PosterUrl))
             {
-                <img src="@Model.Game.PosterUrl"
-                     class="img-fluid rounded shadow"
-                     alt="@Model.Game.Name" />
+                <div class="poster-frame">
+                    <img src="@Model.Game.PosterUrl" class="img-fluid rounded-3" alt="@Model.Game.Name" />
+                </div>
             }
         </div>
 
-        <div class="col-md-8">
+        <div class="col-md-8 col-lg-9">
 
             <h1 class="display-5 fw-bold">
                 @Model.Game.Name
@@ -61,29 +61,37 @@
                 @(Model.Game.ReleaseDate?.ToString("dd MMMM yyyy") ?? "Release date unknown")
             </p>
 
-            <hr />
-
-            <h5>Game Information</h5>
-
-            <p><strong>Genres:</strong> @(Model.Game.Genres ?? "Unknown")</p>
-            <p><strong>Developer:</strong> @(Model.Game.Developer ?? "Unknown")</p>
-            <p><strong>Publisher:</strong> @(Model.Game.Publisher ?? "Unknown")</p>
-            <p><strong>Metacritic:</strong> @(Model.Game.MetacriticScore?.ToString() ?? "N/A")</p>
-
-            <hr />
-
-            <h5>My Experience</h5>
-
-            <p><strong>My Rating:</strong> @(Model.MyRating?.ToString() ?? "Not rated")</p>
-            <p><strong>Completion:</strong> @Model.CompletionPercentage%</p>
-            <p><strong>Platform:</strong> @(Model.Platform ?? "Not specified")</p>
-            <p><strong>Date Completed:</strong> @(Model.DateCompleted?.ToString("dd MMMM yyyy") ?? "Not specified")</p>
+            <div class="row g-3 mt-3">
+                <section class="col-lg-6">
+                    <div class="content-panel h-100">
+                        <h2 class="h5 mb-3">Game Information</h2>
+                        <dl class="detail-list mb-0">
+                            <div><dt>Genres</dt><dd>@(Model.Game.Genres ?? "Unknown")</dd></div>
+                            <div><dt>Developer</dt><dd>@(Model.Game.Developer ?? "Unknown")</dd></div>
+                            <div><dt>Publisher</dt><dd>@(Model.Game.Publisher ?? "Unknown")</dd></div>
+                            <div><dt>Metacritic</dt><dd>@(Model.Game.MetacriticScore?.ToString() ?? "N/A")</dd></div>
+                        </dl>
+                    </div>
+                </section>
+                <section class="col-lg-6">
+                    <div class="content-panel h-100">
+                        <h2 class="h5 mb-3">My Experience</h2>
+                        <dl class="detail-list mb-0">
+                            <div><dt>My Rating</dt><dd>@(Model.MyRating?.ToString() ?? "Not rated")</dd></div>
+                            <div><dt>Completion</dt><dd>@Model.CompletionPercentage%</dd></div>
+                            <div><dt>Platform</dt><dd>@(Model.Platform ?? "Not specified")</dd></div>
+                            <div><dt>Date Completed</dt><dd>@(Model.DateCompleted?.ToString("dd MMMM yyyy") ?? "Not specified")</dd></div>
+                        </dl>
+                    </div>
+                </section>
+            </div>
 
             @if (!string.IsNullOrWhiteSpace(Model.PersonalNotes))
             {
-                <hr />
-                <h5>My Notes</h5>
-                <p>@Model.PersonalNotes</p>
+                <section class="content-panel mt-3">
+                    <h2 class="h5">My Notes</h2>
+                    <p class="mb-0 notes-text">@Model.PersonalNotes</p>
+                </section>
             }
 
         </div>
@@ -92,10 +100,10 @@
 
     @if (!string.IsNullOrWhiteSpace(Model.Game.Description))
     {
-        <hr class="my-5" />
-
-        <h3>About the Game</h3>
-        <p>@Model.Game.Description</p>
+        <section class="content-panel mt-4">
+            <h2 class="h4">About the Game</h2>
+            <p class="mb-0 notes-text">@Model.Game.Description</p>
+        </section>
     }
 
 </div>
