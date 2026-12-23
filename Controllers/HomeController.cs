@@ -40,7 +40,19 @@ public class HomeController : Controller
                 .Include(m => m.Game)
                 .OrderByDescending(m => m.DateAdded)
                 .Take(4)
-                .ToListAsync()
+                .ToListAsync(),
+
+            HighestRated = await myGames
+                .Where(m => m.MyRating.HasValue)
+                .Include(m => m.Game)
+                .OrderByDescending(m => m.MyRating)
+                .FirstOrDefaultAsync(),
+
+            LowestRated = await myGames
+                .Where(m => m.MyRating.HasValue)
+                .Include(m => m.Game)
+                .OrderBy(m => m.MyRating)
+                .FirstOrDefaultAsync(),
         };
 
         return View(viewModel);

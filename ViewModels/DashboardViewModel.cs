@@ -14,4 +14,7 @@ public class DashboardViewModel
     public decimal AverageRating { get; set; }
 
     public List<MyGame> RecentlyAdded { get; set; } = new();
+
+    public MyGame? HighestRated { get; set; }
+    public MyGame? LowestRated { get; set; }
 }

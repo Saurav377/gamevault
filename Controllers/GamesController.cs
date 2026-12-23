@@ -57,7 +57,7 @@ public class GamesController : Controller
     public async Task<IActionResult> AddToMyGames(
         int rawgId,
         string? query,
-        decimal? myRating,
+        int? myRating,
         int? completionPercentage,
         string? platform,
         DateTime? dateCompleted,

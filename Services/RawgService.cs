@@ -41,6 +41,19 @@ public class RawgService
         return await _httpClient.GetFromJsonAsync<RawgGame>(url);
     }
 
+    public async Task<List<RawgGame>> GetTrendingGamesAsync()
+    {
+        string url =
+            $"games?key={Uri.EscapeDataString(_apiKey)}" +
+            "&ordering=-added" +
+            "&page_size=12";
+
+        var response =
+            await _httpClient.GetFromJsonAsync<RawgSearchResponse>(url);
+
+        return response?.Results ?? new List<RawgGame>();
+    }
+
 }
 
 public class RawgSearchResponse
@@ -88,4 +101,6 @@ public class RawgNamedItem
     [JsonPropertyName("name")]
     public string Name { get; set; } = string.Empty;
 }
+
+
 

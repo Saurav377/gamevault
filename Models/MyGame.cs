@@ -15,8 +15,8 @@ public class MyGame
     public Game Game { get; set; } = null!;
 
     // Your personal information
-    [Range(0, 10)]
-    public decimal? MyRating { get; set; }
+    [Range(0, 100)]
+    public int? MyRating { get; set; }
 
     [Range(0, 100)]
     public int CompletionPercentage { get; set; }

@@ -220,3 +220,19 @@ body > footer {
 .modal .btn-close {
     filter: invert(1);
 }
+
+.game-add-form .form-range {
+    accent-color: #6c63ff;
+    cursor: pointer;
+}
+
+.game-add-form .form-select {
+    background-color: #101014;
+    color: var(--text);
+    border-color: #30303a;
+}
+
+.game-add-form .form-select:focus {
+    border-color: #6c63ff;
+    box-shadow: 0 0 0 0.2rem rgba(108, 99, 255, 0.15);
+}

@@ -15,7 +15,7 @@ namespace GameVault.Migrations
         protected override void BuildModel(ModelBuilder modelBuilder)
         {
 #pragma warning disable 612, 618
-            modelBuilder.HasAnnotation("ProductVersion", "10.0.0");
+            modelBuilder.HasAnnotation("ProductVersion", "10.0.12");
 
             modelBuilder.Entity("GameVault.Models.Game", b =>
                 {
@@ -78,8 +78,8 @@ namespace GameVault.Migrations
                     b.Property<int>("GameId")
                         .HasColumnType("INTEGER");
 
-                    b.Property<decimal?>("MyRating")
-                        .HasColumnType("TEXT");
+                    b.Property<int?>("MyRating")
+                        .HasColumnType("INTEGER");
 
                     b.Property<string>("PersonalNotes")
                         .HasColumnType("TEXT");

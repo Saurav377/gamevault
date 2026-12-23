@@ -74,7 +74,7 @@
 
             <h5>My Experience</h5>
 
-            <p><strong>My Rating:</strong> @(Model.MyRating?.ToString() ?? "Not rated") / 10</p>
+            <p><strong>My Rating:</strong> @(Model.MyRating?.ToString() ?? "Not rated")</p>
             <p><strong>Completion:</strong> @Model.CompletionPercentage%</p>
             <p><strong>Platform:</strong> @(Model.Platform ?? "Not specified")</p>
             <p><strong>Date Completed:</strong> @(Model.DateCompleted?.ToString("dd MMMM yyyy") ?? "Not specified")</p>

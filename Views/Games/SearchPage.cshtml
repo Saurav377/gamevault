@@ -103,67 +103,129 @@
                             </div>
 
                             <form asp-controller="Games"
-                                  asp-action="AddToMyGames"
-                                  method="post">
+                                asp-action="AddToMyGames"
+                                method="post"
+                                class="game-add-form">
 
                                 @Html.AntiForgeryToken()
 
                                 <div class="modal-body">
-                                    <input type="hidden"
-                                           name="rawgId"
-                                           value="@game.Id" />
 
-                                    <input type="hidden"
-                                           name="query"
-                                           value="@Model.Query" />
+                                    <input type="hidden" name="rawgId" value="@game.Id" />
+                                    <input type="hidden" name="query" value="@Model.Query" />
 
-                                    <div class="mb-3">
-                                        <label class="form-label">My Rating (0–10)</label>
-                                        <input type="number"
-                                               name="myRating"
-                                               class="form-control"
-                                               min="0"
-                                               max="10"
-                                               step="0.1"
-                                               placeholder="e.g. 9.5" />
+                                    <!-- Rating -->
+                                    <div class="mb-4">
+                                        <label class="form-label">
+                                            My Rating: <strong class="rating-display">0.0 / 10</strong>
+                                        </label>
+
+                                        <input type="range"
+                                            class="form-range rating-slider"
+                                            min="0"
+                                            max="100"
+                                            step="1"
+                                            value="0" />
+
+                                        <strong class="rating-display">0 / 100</strong>
+
+                                        <input type="hidden"
+                                            name="myRating"
+                                            class="rating-value"
+                                            disabled />
                                     </div>
 
-                                    <div class="mb-3">
-                                        <label class="form-label">Completion Percentage</label>
-                                        <input type="number"
-                                               name="completionPercentage"
-                                               class="form-control"
-                                               min="0"
-                                               max="100"
-                                               placeholder="Default: 100" />
+                                    <!-- Completion -->
+                                    <div class="mb-4">
+                                        <label class="form-label">
+                                            Completion: <strong class="completion-display">100%</strong>
+                                        </label>
+
+                                        <input type="range"
+                                            name="completionPercentage"
+                                            class="form-range completion-slider"
+                                            min="0"
+                                            max="100"
+                                            step="1"
+                                            value="100" />
                                     </div>
 
-                                    <div class="mb-3">
+                                    <!-- Platform -->
+                                    <div class="mb-4">
                                         <label class="form-label">Platform</label>
-                                        <input type="text"
-                                               name="platform"
-                                               class="form-control"
-                                               placeholder="e.g. PC, PlayStation 5, Xbox" />
+
+                                        <select name="platform" class="form-select">
+                                            <option value="">Select platform</option>
+                                            <option value="PC">PC</option>
+                                            <option value="PC (Emulator)">PC (Emulator)</option>
+                                            <option value="PS5">PS5</option>
+                                            <option value="Xbox">Xbox</option>
+                                            <option value="Nintendo">Nintendo</option>
+                                            <option value="Other">Other</option>
+                                        </select>
                                     </div>
 
-                                    <div class="mb-3">
+                                    <!-- Completion Date -->
+                                    <div class="mb-4">
                                         <label class="form-label">Date Completed</label>
-                                        <input type="date"
-                                               name="dateCompleted"
-                                               class="form-control" />
+
+                                        <select class="form-select date-precision mb-2">
+                                            <option value="">I don't remember</option>
+                                            <option value="year">Year only</option>
+                                            <option value="month">Month and year</option>
+                                            <option value="day">Exact date</option>
+                                        </select>
+
+                                        <input type="number"
+                                            class="form-control completion-year mb-2"
+                                            min="1950"
+                                            max="2100"
+                                            placeholder="Year (e.g. 2022)"
+                                            style="display:none;" />
+
+                                        <select class="form-select completion-month mb-2"
+                                                style="display:none;">
+                                            <option value="">Select month</option>
+                                            <option value="01">January</option>
+                                            <option value="02">February</option>
+                                            <option value="03">March</option>
+                                            <option value="04">April</option>
+                                            <option value="05">May</option>
+                                            <option value="06">June</option>
+                                            <option value="07">July</option>
+                                            <option value="08">August</option>
+                                            <option value="09">September</option>
+                                            <option value="10">October</option>
+                                            <option value="11">November</option>
+                                            <option value="12">December</option>
+                                        </select>
+
+                                        <input type="number"
+                                            class="form-control completion-day"
+                                            min="1"
+                                            max="31"
+                                            placeholder="Day (1–31)"
+                                            style="display:none;" />
+
+                                        <input type="hidden"
+                                            name="dateCompleted"
+                                            class="completion-date-value" />
                                     </div>
 
+                                    <!-- Notes -->
                                     <div class="mb-3">
                                         <label class="form-label">Personal Notes</label>
+
                                         <textarea name="personalNotes"
-                                                  class="form-control"
-                                                  rows="3"
-                                                  placeholder="Your thoughts about this game..."></textarea>
+                                                class="form-control"
+                                                rows="3"
+                                                placeholder="Your thoughts about this game..."></textarea>
                                     </div>
 
                                     <p class="text-secondary small mb-0">
                                         All fields are optional.
                                     </p>
+
                                 </div>
 
                                 <div class="modal-footer">
@@ -173,16 +235,17 @@
                                         Cancel
                                     </button>
 
-                                    <button type="submit"
-                                            class="btn btn-primary">
+                                    <button type="submit" class="btn btn-primary">
                                         Add to MyGames
                                     </button>
                                 </div>
+
                             </form>
                         </div>
                     </div>
                 </div>
             }
+            
         </div>
     }
     else if (!string.IsNullOrWhiteSpace(Model.Query))
@@ -190,3 +253,125 @@
         <p class="text-secondary">No games found.</p>
     }
 </div>
+
+@section Scripts {
+    <script>
+document.querySelectorAll(".game-add-form").forEach(form => {
+
+    // Rating slider
+    const ratingSlider = form.querySelector(".rating-slider");
+    const ratingDisplay = form.querySelector(".rating-display");
+    const ratingValue = form.querySelector(".rating-value");
+
+    ratingSlider.addEventListener("input", () => {
+        ratingDisplay.textContent =
+            `${ratingSlider.value} / 100`;
+
+        ratingValue.value = ratingSlider.value;
+        ratingValue.disabled = false;
+    });
+
+    // Completion slider
+    const completionSlider = form.querySelector(".completion-slider");
+    const completionDisplay = form.querySelector(".completion-display");
+
+    completionSlider.addEventListener("input", () => {
+        completionDisplay.textContent =
+            `${completionSlider.value}%`;
+    });
+
+    // Completion date
+    const precision = form.querySelector(".date-precision");
+    const yearInput = form.querySelector(".completion-year");
+    const monthInput = form.querySelector(".completion-month");
+    const dayInput = form.querySelector(".completion-day");
+    const dateValue = form.querySelector(".completion-date-value");
+
+    precision.addEventListener("change", () => {
+        yearInput.style.display =
+            precision.value ? "block" : "none";
+
+        monthInput.style.display =
+            precision.value === "month" || precision.value === "day"
+                ? "block" : "none";
+
+        dayInput.style.display =
+            precision.value === "day" ? "block" : "none";
+
+        monthInput.value = "";
+        dayInput.value = "";
+        yearInput.value = "";
+        dateValue.value = "";
+    });
+
+    form.addEventListener("submit", event => {
+        const year = yearInput.value;
+        const month = monthInput.value;
+        const day = dayInput.value;
+
+        dateValue.value = "";
+
+        if (!precision.value) return;
+
+        if (!year || (precision.value !== "year" && !month) ||
+            (precision.value === "day" && !day)) {
+            event.preventDefault();
+            return;
+        }
+
+        let date;
+
+        if (precision.value === "year") {
+            date = `${year}-01-01`;
+        } else if (precision.value === "month") {
+            date = `${year}-${month}-01`;
+        } else {
+            date = `${year}-${month}-${day}`;
+        }
+
+        // Validate that the date actually exists
+        const parsed = new Date(`${date}T00:00:00`);
+
+        if (parsed.getFullYear() !== Number(year) ||
+            parsed.getMonth() + 1 !== Number(month || 1) ||
+            parsed.getDate() !== Number(day || 1)) {
+            event.preventDefault();
+            alert("Please enter a valid completion date.");
+            return;
+        }
+
+        dateValue.value = date;
+    });
+
+    form.addEventListener("submit", event => {
+        const year = yearInput.value;
+        const month = monthInput.value;
+
+        dateValue.value = "";
+
+        if (precision.value === "year") {
+            if (year) {
+                dateValue.value = `${year}-01-01`;
+            } else {
+                event.preventDefault();
+                yearInput.focus();
+            }
+        }
+
+        if (precision.value === "month") {
+            if (year && month) {
+                dateValue.value = `${year}-${month}-01`;
+            } else {
+                event.preventDefault();
+
+                if (!year) {
+                    yearInput.focus();
+                } else {
+                    monthInput.focus();
+                }
+            }
+        }
+    });
+});
+ </script>
+}
