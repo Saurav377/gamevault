@@ -1,0 +1,55 @@
+package com.gamevault.android
+
+import android.content.Context
+import androidx.room.*
+import kotlinx.coroutines.flow.Flow
+
+@Entity(tableName = "games", indices = [Index(value = ["rawgId"], unique = true)])
+data class GameEntity(
+    @PrimaryKey(autoGenerate = true) val id: Long = 0,
+    val rawgId: Int,
+    val name: String,
+    val posterUrl: String?,
+    val released: String?,
+    val metacritic: Int?,
+    val description: String?,
+    val genres: String,
+    val developers: String = "",
+    val publishers: String = "",
+    val rating: Int? = null,
+    val completionPercentage: Int = 0,
+    val platform: String = "",
+    val dateCompleted: String = "",
+    val notes: String = "",
+    val dateAdded: Long = System.currentTimeMillis()
+)
+
+@Dao
+interface GameDao {
+    @Query("SELECT * FROM games ORDER BY dateAdded DESC")
+    fun observeAll(): Flow<List<GameEntity>>
+
+    @Query("SELECT * FROM games WHERE id = :id LIMIT 1")
+    suspend fun getById(id: Long): GameEntity?
+
+    @Insert(onConflict = OnConflictStrategy.ABORT)
+    suspend fun insert(game: GameEntity)
+
+    @Update
+    suspend fun update(game: GameEntity)
+
+    @Query("DELETE FROM games WHERE id = :id")
+    suspend fun delete(id: Long)
+}
+
+@Database(entities = [GameEntity::class], version = 1, exportSchema = false)
+abstract class GameDatabase : RoomDatabase() {
+    abstract fun gameDao(): GameDao
+
+    companion object {
+        @Volatile private var instance: GameDatabase? = null
+        fun get(context: Context): GameDatabase = instance ?: synchronized(this) {
+            instance ?: Room.databaseBuilder(context, GameDatabase::class.java, "gamevault.db").build().also { instance = it }
+        }
+    }
+}
