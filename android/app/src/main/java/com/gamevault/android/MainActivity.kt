@@ -21,6 +21,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -50,19 +51,39 @@ private fun GameVaultApp(app: GameVaultApplication) {
     var busy by remember { mutableStateOf(false) }
     var message by remember { mutableStateOf<String?>(null) }
     var selected by remember { mutableStateOf<RawgGame?>(null) }
+    var manuallyAdding by remember { mutableStateOf(false) }
     var editing by remember { mutableStateOf<GameEntity?>(null) }
     var librarySearch by remember { mutableStateOf("") }
+    var librarySort by remember { mutableStateOf("recent") }
 
     LaunchedEffect(Unit) {
+        if (BuildConfig.RAWG_API_KEY.isNotBlank()) {
+            busy = true
+            runCatching { app.rawg.trending() }.onSuccess { results = it }.onFailure { message = it.message }.also { busy = false }
+        }
+    }
+
+    fun searchGames() {
+        val searchText = query.trim()
+        if (searchText.length < 3 || busy) return
         busy = true
-        runCatching { app.rawg.trending() }.onSuccess { results = it }.onFailure { message = it.message }.also { busy = false }
+        scope.launch {
+            runCatching { app.rawg.search(searchText) }
+                .onSuccess { results = it }
+                .onFailure { message = it.message }
+                .also { busy = false }
+        }
     }
 
     MaterialTheme(colorScheme = darkColorScheme(
         background = Ink, surface = Surface, primary = Mint, onPrimary = Ink,
         onBackground = Color(0xFFF0F6F2), onSurface = Color(0xFFF0F6F2), secondary = Muted
     )) {
-        Scaffold(containerColor = Ink, bottomBar = {
+        Scaffold(containerColor = Ink, floatingActionButton = {
+            if (tab == 1) FloatingActionButton(onClick = { manuallyAdding = true }, containerColor = Mint, contentColor = Ink) {
+                Icon(Icons.Default.Add, "Add game")
+            }
+        }, bottomBar = {
             NavigationBar(containerColor = Surface) {
                 NavigationBarItem(selected = tab == 0, onClick = { tab = 0 }, icon = { Icon(Icons.Default.Explore, null) }, label = { Text("Discover") })
                 NavigationBarItem(selected = tab == 1, onClick = { tab = 1 }, icon = { Icon(Icons.Default.SportsEsports, null) }, label = { Text("My library") })
@@ -81,16 +102,19 @@ private fun GameVaultApp(app: GameVaultApplication) {
                 if (tab == 0) {
                     OutlinedTextField(value = query, onValueChange = { query = it }, modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp),
                         placeholder = { Text("Search games on RAWG") }, leadingIcon = { Icon(Icons.Default.Search, null) }, singleLine = true,
+                        keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(imeAction = ImeAction.Search),
+                        keyboardActions = androidx.compose.foundation.text.KeyboardActions(onSearch = { searchGames() }),
                         shape = RoundedCornerShape(16.dp), trailingIcon = {
                             if (busy) CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp)
-                            else if (query.isNotBlank()) IconButton(onClick = {
-                                busy = true
-                                scope.launch { runCatching { app.rawg.search(query.trim()) }.onSuccess { results = it }.onFailure { message = it.message }.also { busy = false } }
-                            }) { Icon(Icons.Default.ArrowForward, "Search") }
+                            else if (query.isNotBlank()) IconButton(onClick = { searchGames() }) { Icon(Icons.Default.ArrowForward, "Search") }
                         })
                     Row(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 16.dp), verticalAlignment = Alignment.CenterVertically) {
                         Text(if (query.isBlank()) "Popular right now" else "Search results", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
                         if (query.isBlank()) TextButton(onClick = {
+                            if (BuildConfig.RAWG_API_KEY.isBlank()) {
+                                message = "To discover games, add RAWG_API_KEY to android/local.properties. Your local library works without a key."
+                                return@TextButton
+                            }
                             busy = true
                             scope.launch { runCatching { app.rawg.trending() }.onSuccess { results = it }.onFailure { message = it.message }.also { busy = false } }
                         }) { Text("Refresh") }
@@ -107,7 +131,29 @@ private fun GameVaultApp(app: GameVaultApplication) {
                         Text("${games.size} ${if (games.size == 1) "game" else "games"}", color = Muted, modifier = Modifier.weight(1f))
                         Text("Saved on this device", color = Mint, style = MaterialTheme.typography.labelMedium)
                     }
-                    val filtered = games.filter { it.name.contains(librarySearch, ignoreCase = true) }
+                    Row(Modifier.fillMaxWidth().padding(start = 20.dp, end = 12.dp, bottom = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Text("Sort by", color = Muted, style = MaterialTheme.typography.labelMedium)
+                        var sortMenuOpen by remember { mutableStateOf(false) }
+                        Box {
+                            TextButton(onClick = { sortMenuOpen = true }) {
+                                Text(when (librarySort) { "name" -> "Name"; "rating" -> "Rating"; "progress" -> "Progress"; else -> "Recently added" })
+                                Icon(Icons.Default.ArrowDropDown, null)
+                            }
+                            DropdownMenu(expanded = sortMenuOpen, onDismissRequest = { sortMenuOpen = false }) {
+                                listOf("recent" to "Recently added", "name" to "Name", "rating" to "Rating", "progress" to "Progress").forEach { (key, label) ->
+                                    DropdownMenuItem(text = { Text(label) }, onClick = { librarySort = key; sortMenuOpen = false })
+                                }
+                            }
+                        }
+                    }
+                    val filtered = games.filter { it.name.contains(librarySearch, ignoreCase = true) }.let { list ->
+                        when (librarySort) {
+                            "name" -> list.sortedBy { it.name.lowercase() }
+                            "rating" -> list.sortedByDescending { it.rating ?: -1 }
+                            "progress" -> list.sortedByDescending { it.completionPercentage }
+                            else -> list
+                        }
+                    }
                     if (filtered.isEmpty()) EmptyPanel("Your vault is ready", "Add games from Discover and they’ll be saved here on this device.", Icons.Default.SportsEsports)
                     else LazyColumn(contentPadding = PaddingValues(start = 20.dp, end = 20.dp, bottom = 20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                         items(filtered, key = { it.id }) { game -> LibraryCard(game, onEdit = { editing = game }, onDelete = { scope.launch { app.database.gameDao().delete(game.id) } }) }
@@ -115,7 +161,7 @@ private fun GameVaultApp(app: GameVaultApplication) {
                 }
             }
         }
-        if (selected != null) AddGameDialog(selected!!, onDismiss = { selected = null }, onSave = { rating, progress, platform, date, notes ->
+        if (selected != null) { AddGameDialog(selected!!, onDismiss = { selected = null }, onSave = { rating, progress, platform, date, notes ->
             val rawg = selected!!
             selected = null
             scope.launch {
@@ -125,6 +171,15 @@ private fun GameVaultApp(app: GameVaultApplication) {
                         .onSuccess { message = "${detailed.name} added to your library" }.onFailure { message = "This game is already in your library" }
                 }.onFailure { message = it.message }
                 busy = false
+            }
+        }) }
+        if (manuallyAdding) { ManualAddGameDialog(onDismiss = { manuallyAdding = false }, onSave = { name, rating, progress, platform, date, notes ->
+            manuallyAdding = false
+            val localId = -((System.currentTimeMillis() % 2_000_000_000L).toInt().coerceAtLeast(1))
+            scope.launch {
+                app.database.gameDao().insert(GameEntity(rawgId = localId, name = name, posterUrl = null, released = null,
+                    metacritic = null, description = null, genres = "", rating = rating, completionPercentage = progress,
+                    platform = platform, dateCompleted = date, notes = notes))
             }
         }) }
         if (editing != null) EditGameDialog(editing!!, onDismiss = { editing = null }, onSave = { updated ->
@@ -174,6 +229,31 @@ private fun EmptyPanel(title: String, detail: String, icon: androidx.compose.ui.
         Text(title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(top = 14.dp))
         Text(detail, color = Muted, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(top = 6.dp))
     }
+}
+
+@Composable
+private fun ManualAddGameDialog(onDismiss: () -> Unit, onSave: (String, Int?, Int, String, String, String) -> Unit) {
+    var name by remember { mutableStateOf("") }
+    var rating by remember { mutableStateOf("") }
+    var progress by remember { mutableStateOf("0") }
+    var platform by remember { mutableStateOf("") }
+    var date by remember { mutableStateOf("") }
+    var notes by remember { mutableStateOf("") }
+    AlertDialog(onDismissRequest = onDismiss, title = { Text("Add a game") }, text = {
+        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            OutlinedTextField(name, { name = it }, label = { Text("Game title") }, singleLine = true)
+            OutlinedTextField(rating, { rating = it.filter(Char::isDigit).take(3) }, label = { Text("Your rating (0-100)") }, singleLine = true)
+            OutlinedTextField(progress, { progress = it.filter(Char::isDigit).take(3) }, label = { Text("Completion (0-100%)") }, singleLine = true)
+            OutlinedTextField(platform, { platform = it }, label = { Text("Platform") }, singleLine = true)
+            OutlinedTextField(date, { date = it }, label = { Text("Date completed (YYYY-MM-DD)") }, singleLine = true)
+            OutlinedTextField(notes, { notes = it }, label = { Text("Personal notes") }, minLines = 2)
+        }
+    }, confirmButton = {
+        TextButton(enabled = name.isNotBlank(), onClick = {
+            onSave(name.trim(), rating.toIntOrNull()?.coerceIn(0, 100), progress.toIntOrNull()?.coerceIn(0, 100) ?: 0,
+                platform.trim(), date.trim(), notes.trim())
+        }) { Text("Save on device") }
+    }, dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } })
 }
 
 @Composable

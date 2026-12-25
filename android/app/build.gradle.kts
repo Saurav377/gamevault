@@ -18,6 +18,11 @@ android {
     namespace = "com.gamevault.android"
     compileSdk = 35
 
+    compileOptions {
+        sourceCompatibility = JavaVersion.VERSION_17
+        targetCompatibility = JavaVersion.VERSION_17
+    }
+
     defaultConfig {
         applicationId = "com.gamevault.android"
         minSdk = 26
@@ -30,6 +35,9 @@ android {
     buildFeatures {
         compose = true
         buildConfig = true
+    }
+    kotlinOptions {
+        jvmTarget = "17"
     }
 }
 
