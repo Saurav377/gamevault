@@ -3,7 +3,7 @@
     <application
         android:name=".GameVaultApplication"
         android:allowBackup="true"
-        android:label="GameVault"
+        android:label="MyGameList"
         android:supportsRtl="true"
         android:theme="@android:style/Theme.Material.Light.NoActionBar"
         android:usesCleartextTraffic="false">
