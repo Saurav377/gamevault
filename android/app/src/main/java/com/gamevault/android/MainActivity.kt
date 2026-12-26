@@ -24,12 +24,19 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import coil.compose.AsyncImage
+import java.time.DateTimeException
+import java.time.LocalDate
+import java.time.format.DateTimeFormatter
+import java.time.format.TextStyle
+import java.util.Locale
 import kotlinx.coroutines.launch
 
 private val PageBackground = Color(0xFF101014)
@@ -86,17 +93,7 @@ private fun GameVaultApp(app: GameVaultApplication) {
         }
     }
 
-    MaterialTheme(colorScheme = darkColorScheme(
-        background = PageBackground,
-        surface = CardSurface,
-        surfaceVariant = HoverSurface,
-        primary = Accent,
-        onPrimary = Color(0xFF111114),
-        onBackground = MainText,
-        onSurface = MainText,
-        secondary = MutedText,
-        outline = Border
-    )) {
+    GameVaultTheme {
         Scaffold(
             containerColor = PageBackground,
             bottomBar = {
@@ -173,8 +170,6 @@ private fun GameVaultApp(app: GameVaultApplication) {
                 }
             }
         }
-    }
-
     selected?.let { game ->
         AddGameDialog(game, onDismiss = { selected = null }, onSave = { rating, progress, platform, date, notes ->
             selected = null
@@ -251,6 +246,22 @@ private fun GameVaultApp(app: GameVaultApplication) {
             confirmButton = { TextButton(onClick = { message = null }) { Text("OK") } }
         )
     }
+    }
+}
+
+@Composable
+private fun GameVaultTheme(content: @Composable () -> Unit) {
+    MaterialTheme(colorScheme = darkColorScheme(
+        background = PageBackground,
+        surface = CardSurface,
+        surfaceVariant = HoverSurface,
+        primary = Accent,
+        onPrimary = Color(0xFF111114),
+        onBackground = MainText,
+        onSurface = MainText,
+        secondary = MutedText,
+        outline = Border
+    ), content = content)
 }
 
 @Composable
@@ -696,89 +707,212 @@ private fun DetailSection(title: String, values: List<Pair<String, String>>) {
 
 @Composable
 private fun ManualAddGameDialog(onDismiss: () -> Unit, onSave: (String, Int?, Int, String, String, String) -> Unit) {
-    var name by remember { mutableStateOf("") }
-    var rating by remember { mutableStateOf("") }
-    var progress by remember { mutableStateOf("0") }
-    var platform by remember { mutableStateOf("") }
-    var date by remember { mutableStateOf("") }
-    var notes by remember { mutableStateOf("") }
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text("Add to My Games") },
-        text = {
-            Column(Modifier.heightIn(max = 480.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                FormField(name, { name = it }, "Game title")
-                FormField(rating, { rating = it.filter(Char::isDigit).take(3) }, "My rating (0-100)")
-                FormField(progress, { progress = it.filter(Char::isDigit).take(3) }, "Completion (0-100%)")
-                FormField(platform, { platform = it }, "Platform")
-                FormField(date, { date = it }, "Date completed (YYYY-MM-DD)")
-                FormField(notes, { notes = it }, "Personal notes", singleLine = false)
-            }
-        },
-        confirmButton = {
-            TextButton(enabled = name.isNotBlank(), onClick = {
-                onSave(name.trim(), rating.toIntOrNull()?.coerceIn(0, 100), progress.toIntOrNull()?.coerceIn(0, 100) ?: 0, platform.trim(), date.trim(), notes.trim())
-            }) { Text("Add Game", color = Accent) }
-        },
-        dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel", color = MutedText) } },
-        containerColor = Color(0xFF18181F)
+    GameFormDialog(
+        title = "Add to MyGames",
+        gameName = "",
+        allowTitleEdit = true,
+        initialCompletion = 100,
+        submitLabel = "Add to MyGames",
+        onDismiss = onDismiss,
+        onSave = onSave
     )
 }
 
 @Composable
 private fun AddGameDialog(game: RawgGame, onDismiss: () -> Unit, onSave: (Int?, Int, String, String, String) -> Unit) {
-    var rating by remember { mutableStateOf("") }
-    var progress by remember { mutableStateOf("0") }
-    var platform by remember { mutableStateOf("") }
-    var date by remember { mutableStateOf("") }
-    var notes by remember { mutableStateOf("") }
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text("Add to My Games") },
-        text = {
-            Column(Modifier.heightIn(max = 480.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text(game.name, color = Accent, fontWeight = FontWeight.SemiBold)
-                FormField(rating, { rating = it.filter(Char::isDigit).take(3) }, "My rating (0-100)")
-                FormField(progress, { progress = it.filter(Char::isDigit).take(3) }, "Completion (0-100%)")
-                FormField(platform, { platform = it }, "Platform")
-                FormField(date, { date = it }, "Date completed (YYYY-MM-DD)")
-                FormField(notes, { notes = it }, "Personal notes", singleLine = false)
-            }
-        },
-        confirmButton = {
-            TextButton(onClick = { onSave(rating.toIntOrNull()?.coerceIn(0, 100), progress.toIntOrNull()?.coerceIn(0, 100) ?: 0, platform.trim(), date.trim(), notes.trim()) }) {
-                Text("Add Game", color = Accent)
-            }
-        },
-        dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel", color = MutedText) } },
-        containerColor = Color(0xFF18181F)
+    GameFormDialog(
+        title = "Add ${game.name} to MyGames",
+        gameName = game.name,
+        allowTitleEdit = false,
+        initialCompletion = 100,
+        submitLabel = "Add to MyGames",
+        onDismiss = onDismiss,
+        onSave = { _, rating, progress, platform, date, notes -> onSave(rating, progress, platform, date, notes) }
     )
 }
 
 @Composable
 private fun EditGameDialog(game: GameEntity, onDismiss: () -> Unit, onSave: (GameEntity) -> Unit) {
-    var rating by remember { mutableStateOf(game.rating?.toString() ?: "") }
-    var progress by remember { mutableStateOf(game.completionPercentage.toString()) }
-    var platform by remember { mutableStateOf(game.platform) }
-    var date by remember { mutableStateOf(game.dateCompleted) }
-    var notes by remember { mutableStateOf(game.notes) }
+    GameFormDialog(
+        title = "Edit Game",
+        gameName = game.name,
+        allowTitleEdit = false,
+        initialRating = game.rating,
+        initialCompletion = game.completionPercentage,
+        initialPlatform = game.platform,
+        initialDate = game.dateCompleted,
+        initialNotes = game.notes,
+        submitLabel = "Save Changes",
+        onDismiss = onDismiss,
+        onSave = { _, rating, completion, platform, date, notes ->
+            onSave(game.copy(rating = rating, completionPercentage = completion, platform = platform, dateCompleted = date, notes = notes))
+        }
+    )
+}
+
+@Composable
+private fun GameFormDialog(
+    title: String,
+    gameName: String,
+    allowTitleEdit: Boolean,
+    initialRating: Int? = null,
+    initialCompletion: Int = 100,
+    initialPlatform: String = "",
+    initialDate: String = "",
+    initialNotes: String = "",
+    submitLabel: String,
+    onDismiss: () -> Unit,
+    onSave: (String, Int?, Int, String, String, String) -> Unit
+) {
+    val parsedInitialDate = remember(initialDate) {
+        runCatching { initialDate.take(10).takeIf(String::isNotBlank)?.let(LocalDate::parse) }.getOrNull()
+    }
+    val initialPrecision = when {
+        parsedInitialDate == null -> ""
+        parsedInitialDate.dayOfMonth != 1 -> "day"
+        parsedInitialDate.monthValue != 1 -> "month"
+        else -> "year"
+    }
+    var name by remember(gameName) { mutableStateOf(gameName) }
+    var rating by remember(initialRating) { mutableIntStateOf(initialRating ?: 0) }
+    var ratingSet by remember(initialRating) { mutableStateOf(initialRating != null) }
+    var completion by remember(initialCompletion) { mutableIntStateOf(initialCompletion.coerceIn(0, 100)) }
+    var platform by remember(initialPlatform) { mutableStateOf(initialPlatform) }
+    var platformOpen by remember { mutableStateOf(false) }
+    var datePrecision by remember(initialDate) { mutableStateOf(initialPrecision) }
+    var precisionMenuOpen by remember { mutableStateOf(false) }
+    var year by remember(initialDate) { mutableStateOf(parsedInitialDate?.year?.toString().orEmpty()) }
+    var month by remember(initialDate) { mutableIntStateOf(parsedInitialDate?.monthValue ?: 0) }
+    var monthMenuOpen by remember { mutableStateOf(false) }
+    var day by remember(initialDate) { mutableStateOf(parsedInitialDate?.dayOfMonth?.toString().orEmpty()) }
+    var notes by remember(initialNotes) { mutableStateOf(initialNotes) }
+    var dateError by remember { mutableStateOf("") }
+
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("Edit Game") },
+        title = { Text(title, color = MainText, fontWeight = FontWeight.Bold) },
         text = {
-            Column(Modifier.heightIn(max = 480.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text(game.name, color = Accent, fontWeight = FontWeight.SemiBold)
-                FormField(rating, { rating = it.filter(Char::isDigit).take(3) }, "My rating (0-100)")
-                FormField(progress, { progress = it.filter(Char::isDigit).take(3) }, "Completion (0-100%)")
-                FormField(platform, { platform = it }, "Platform")
-                FormField(date, { date = it }, "Date completed (YYYY-MM-DD)")
-                FormField(notes, { notes = it }, "Personal notes", singleLine = false)
+            Column(Modifier.heightIn(max = 520.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+                if (allowTitleEdit) {
+                    GameTextField(name, { name = it }, "Game title")
+                } else {
+                    Text(gameName, color = Accent, fontWeight = FontWeight.SemiBold)
+                }
+
+                Column {
+                    Text("My Rating: ${if (ratingSet) "$rating / 100" else if (initialRating == null) "0 / 100" else "Not rated"}", color = MainText, style = MaterialTheme.typography.bodyMedium)
+                    Slider(
+                        value = rating.toFloat(),
+                        onValueChange = { rating = it.toInt(); ratingSet = true },
+                        valueRange = 0f..100f,
+                        steps = 99,
+                        colors = SliderDefaults.colors(thumbColor = Accent, activeTrackColor = Accent, inactiveTrackColor = HoverSurface)
+                    )
+                }
+
+                Column {
+                    Text("Completion: $completion%", color = MainText, style = MaterialTheme.typography.bodyMedium)
+                    Slider(
+                        value = completion.toFloat(),
+                        onValueChange = { completion = it.toInt() },
+                        valueRange = 0f..100f,
+                        steps = 99,
+                        colors = SliderDefaults.colors(thumbColor = Accent, activeTrackColor = Accent, inactiveTrackColor = HoverSurface)
+                    )
+                }
+
+                Column {
+                    Text("Platform", color = MainText, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(bottom = 5.dp))
+                    Box {
+                        OutlinedButton(onClick = { platformOpen = true }, modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(7.dp)) {
+                            Text(platform.ifBlank { "Select platform" }, color = if (platform.isBlank()) MutedText else MainText, modifier = Modifier.weight(1f))
+                            Icon(Icons.Default.ArrowDropDown, null, tint = MutedText)
+                        }
+                        val platformOptions = listOf("", "PC", "PC (Emulator)", "PS5", "Xbox", "Nintendo", "Other") +
+                            listOf(platform).filter { it.isNotBlank() && it !in listOf("PC", "PC (Emulator)", "PS5", "Xbox", "Nintendo", "Other") }
+                        DropdownMenu(expanded = platformOpen, onDismissRequest = { platformOpen = false }) {
+                            platformOptions.forEach { option ->
+                                DropdownMenuItem(
+                                    text = { Text(option.ifBlank { "Select platform" }) },
+                                    onClick = { platform = option; platformOpen = false }
+                                )
+                            }
+                        }
+                    }
+                }
+
+                Column {
+                    Text("Date Completed", color = MainText, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(bottom = 5.dp))
+                    Box {
+                        OutlinedButton(onClick = { dateError = ""; precisionMenuOpen = true }, modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(7.dp)) {
+                            Text(datePrecisionLabel(datePrecision), color = MainText, modifier = Modifier.weight(1f))
+                            Icon(Icons.Default.ArrowDropDown, null, tint = MutedText)
+                        }
+                        DropdownMenu(expanded = precisionMenuOpen, onDismissRequest = { precisionMenuOpen = false }) {
+                            listOf("" to "I don't remember", "year" to "Year only", "month" to "Month and year", "day" to "Exact date").forEach { (value, label) ->
+                                DropdownMenuItem(text = { Text(label) }, onClick = {
+                                    datePrecision = value
+                                    precisionMenuOpen = false
+                                    year = ""
+                                    month = 0
+                                    day = ""
+                                    dateError = ""
+                                })
+                            }
+                        }
+                    }
+                    if (datePrecision == "year" || datePrecision == "month" || datePrecision == "day") {
+                        Spacer(Modifier.height(8.dp))
+                        GameTextField(year, { year = it.filter(Char::isDigit).take(4) }, "Year (e.g. 2022)", keyboardType = KeyboardType.Number)
+                    }
+                    if (datePrecision == "month" || datePrecision == "day") {
+                        Spacer(Modifier.height(8.dp))
+                        Box {
+                            OutlinedButton(onClick = { monthMenuOpen = true }, modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(7.dp)) {
+                                Text(if (month > 0) monthName(month) else "Select month", color = if (month > 0) MainText else MutedText, modifier = Modifier.weight(1f))
+                                Icon(Icons.Default.ArrowDropDown, null, tint = MutedText)
+                            }
+                            DropdownMenu(expanded = monthMenuOpen, onDismissRequest = { monthMenuOpen = false }) {
+                                (1..12).forEach { monthNumber ->
+                                    DropdownMenuItem(text = { Text(monthName(monthNumber)) }, onClick = { month = monthNumber; monthMenuOpen = false })
+                                }
+                            }
+                        }
+                    }
+                    if (datePrecision == "day") {
+                        Spacer(Modifier.height(8.dp))
+                        GameTextField(day, { day = it.filter(Char::isDigit).take(2) }, "Day (1-31)", keyboardType = KeyboardType.Number)
+                    }
+                    if (dateError.isNotBlank()) Text(dateError, color = Color(0xFFDF5962), style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(top = 5.dp))
+                }
+
+                GameTextField(notes, { notes = it }, "Personal Notes", singleLine = false)
+                Text("All fields are optional.", color = MutedText, style = MaterialTheme.typography.bodySmall)
             }
         },
         confirmButton = {
             TextButton(onClick = {
-                onSave(game.copy(rating = rating.toIntOrNull()?.coerceIn(0, 100), completionPercentage = progress.toIntOrNull()?.coerceIn(0, 100) ?: 0, platform = platform.trim(), dateCompleted = date.trim(), notes = notes.trim()))
-            }) { Text("Save Changes", color = Accent) }
+                val completedDate = try {
+                    if (datePrecision.isBlank()) "" else {
+                        val parsedYear = year.toIntOrNull()
+                        require(parsedYear != null && parsedYear in 1950..2100)
+                        val parsedMonth = if (datePrecision == "year") 1 else month
+                        val parsedDay = if (datePrecision == "day") day.toIntOrNull() ?: 0 else 1
+                        LocalDate.of(parsedYear, parsedMonth, parsedDay).format(DateTimeFormatter.ISO_LOCAL_DATE)
+                    }
+                } catch (_: DateTimeException) {
+                    null
+                } catch (_: IllegalArgumentException) {
+                    null
+                }
+                if (completedDate == null) {
+                    dateError = "Enter a valid date between 1950 and 2100."
+                } else if (allowTitleEdit && name.isBlank()) {
+                    dateError = "Enter a game title."
+                } else {
+                    onSave(name.trim().ifBlank { gameName }, rating.takeIf { ratingSet }, completion, platform, completedDate, notes.trim())
+                }
+            }) { Text(submitLabel, color = Accent) }
         },
         dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel", color = MutedText) } },
         containerColor = Color(0xFF18181F)
@@ -786,7 +920,13 @@ private fun EditGameDialog(game: GameEntity, onDismiss: () -> Unit, onSave: (Gam
 }
 
 @Composable
-private fun FormField(value: String, onValueChange: (String) -> Unit, label: String, singleLine: Boolean = true) {
+private fun GameTextField(
+    value: String,
+    onValueChange: (String) -> Unit,
+    label: String,
+    singleLine: Boolean = true,
+    keyboardType: KeyboardType = KeyboardType.Text
+) {
     OutlinedTextField(
         value = value,
         onValueChange = onValueChange,
@@ -794,6 +934,7 @@ private fun FormField(value: String, onValueChange: (String) -> Unit, label: Str
         modifier = Modifier.fillMaxWidth(),
         singleLine = singleLine,
         minLines = if (singleLine) 1 else 2,
+        keyboardOptions = KeyboardOptions(keyboardType = keyboardType),
         shape = RoundedCornerShape(7.dp),
         colors = OutlinedTextFieldDefaults.colors(
             focusedContainerColor = PageBackground,
@@ -807,4 +948,132 @@ private fun FormField(value: String, onValueChange: (String) -> Unit, label: Str
             cursorColor = Accent
         )
     )
+}
+
+private fun datePrecisionLabel(precision: String): String = when (precision) {
+    "year" -> "Year only"
+    "month" -> "Month and year"
+    "day" -> "Exact date"
+    else -> "I don't remember"
+}
+
+private fun monthName(month: Int): String = LocalDate.of(2000, month.coerceIn(1, 12), 1).month.getDisplayName(TextStyle.FULL, Locale.getDefault())
+
+private val previewGames = listOf(
+    GameEntity(
+        id = 1,
+        rawgId = 3498,
+        name = "Grand Theft Auto V",
+        posterUrl = null,
+        released = "2013-09-17",
+        metacritic = 92,
+        description = "An open-world action adventure.",
+        genres = "Action, Adventure",
+        developers = "Rockstar North",
+        publishers = "Rockstar Games",
+        rating = 88,
+        completionPercentage = 72,
+        platform = "PC",
+        dateCompleted = "2025-04-12",
+        notes = "One more side mission."
+    ),
+    GameEntity(
+        id = 2,
+        rawgId = 3328,
+        name = "The Witcher 3: Wild Hunt",
+        posterUrl = null,
+        released = "2015-05-18",
+        metacritic = 93,
+        description = "A story-driven open-world RPG.",
+        genres = "RPG",
+        developers = "CD PROJEKT RED",
+        publishers = "CD PROJEKT RED",
+        rating = 96,
+        completionPercentage = 100,
+        platform = "PS5",
+        dateCompleted = "2024-01-01"
+    ),
+    GameEntity(
+        id = 3,
+        rawgId = -3,
+        name = "Hollow Knight",
+        posterUrl = null,
+        released = "2017-02-24",
+        metacritic = 87,
+        description = null,
+        genres = "Platformer",
+        rating = 84,
+        completionPercentage = 38,
+        platform = "Nintendo"
+    )
+)
+
+@Composable
+private fun PreviewShell(tab: Int, content: @Composable () -> Unit) {
+    GameVaultTheme {
+        Scaffold(
+            containerColor = PageBackground,
+            bottomBar = {
+                NavigationBar(containerColor = Color(0xFF151519)) {
+                    NavigationBarItem(selected = tab == 0, onClick = {}, icon = { Icon(Icons.Default.Home, null) }, label = { Text("Home") })
+                    NavigationBarItem(selected = tab == 1, onClick = {}, icon = { Icon(Icons.Default.Explore, null) }, label = { Text("Discover") })
+                    NavigationBarItem(selected = tab == 2, onClick = {}, icon = { Icon(Icons.Default.SportsEsports, null) }, label = { Text("My Games") })
+                }
+            },
+            floatingActionButton = {
+                if (tab == 2) FloatingActionButton(onClick = {}, containerColor = Accent, contentColor = Color(0xFF111114)) {
+                    Icon(Icons.Default.Add, "Add game")
+                }
+            }
+        ) { padding ->
+            Column(Modifier.fillMaxSize().padding(padding)) {
+                AppHeader(tab)
+                Box(Modifier.weight(1f)) { content() }
+            }
+        }
+    }
+}
+
+@Preview(name = "Home · phone", showBackground = true, widthDp = 393, heightDp = 852)
+@Composable
+private fun HomePhonePreview() {
+    PreviewShell(tab = 0) {
+        DashboardScreen(previewGames, onViewAll = {}, onDiscover = {}, onOpenGame = {})
+    }
+}
+
+@Preview(name = "Discover · phone", showBackground = true, widthDp = 393, heightDp = 852)
+@Composable
+private fun DiscoverPhonePreview() {
+    val trending = listOf(
+        RawgGame(3498, "Grand Theft Auto V", null, "2013-09-17", 92, null, "Action, Adventure", "Rockstar North", "Rockstar Games"),
+        RawgGame(3328, "The Witcher 3: Wild Hunt", null, "2015-05-18", 93, null, "RPG", "CD PROJEKT RED", "CD PROJEKT RED")
+    )
+    PreviewShell(tab = 1) {
+        DiscoverScreen(query = "", onQueryChange = {}, onSearch = {}, results = trending, busy = false, games = previewGames, onRefresh = {}, onAdd = {})
+    }
+}
+
+@Preview(name = "My Games · phone", showBackground = true, widthDp = 393, heightDp = 852)
+@Composable
+private fun LibraryPhonePreview() {
+    PreviewShell(tab = 2) {
+        LibraryScreen(previewGames, search = "", onSearchChange = {}, sort = "recent", onSortChange = {}, onOpenGame = {}, onDeleteGame = {})
+    }
+}
+
+@Preview(name = "Add game form · phone", showBackground = true, widthDp = 393, heightDp = 852)
+@Composable
+private fun AddGameFormPreview() {
+    GameVaultTheme {
+        GameFormDialog(
+            title = "Add Grand Theft Auto V to MyGames",
+            gameName = "Grand Theft Auto V",
+            allowTitleEdit = false,
+            initialCompletion = 100,
+            submitLabel = "Add to MyGames",
+            onDismiss = {},
+            onSave = { _, _, _, _, _, _ -> }
+        )
+    }
 }
