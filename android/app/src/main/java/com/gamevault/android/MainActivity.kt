@@ -92,6 +92,7 @@ private fun GameVaultApp(app: GameVaultApplication) {
     val scope = rememberCoroutineScope()
     val games by app.database.gameDao().observeAll().collectAsStateWithLifecycle(emptyList())
     val preferences = remember { app.getSharedPreferences("appearance", Context.MODE_PRIVATE) }
+    val libraryPreferences = remember { app.getSharedPreferences("library", Context.MODE_PRIVATE) }
     var themeKey by remember { mutableStateOf(preferences.getString("theme", "blue-dark")?.takeIf { it in palettes } ?: "blue-dark") }
     var tab by remember { mutableIntStateOf(0) }
     var query by remember { mutableStateOf("") }
@@ -103,8 +104,10 @@ private fun GameVaultApp(app: GameVaultApplication) {
     var editing by remember { mutableStateOf<GameEntity?>(null) }
     var manuallyAdding by remember { mutableStateOf(false) }
     var librarySearch by remember { mutableStateOf("") }
-    var librarySort by remember { mutableStateOf("recent") }
-    var librarySortAscending by remember { mutableStateOf(false) }
+    var librarySort by remember {
+        mutableStateOf(libraryPreferences.getString("sort", "recent")?.takeIf { it in setOf("recent", "name", "rating", "release", "completion") } ?: "recent")
+    }
+    var librarySortAscending by remember { mutableStateOf(libraryPreferences.getBoolean("sortAscending", false)) }
     var pendingExport by remember { mutableStateOf<String?>(null) }
 
     val exportLauncher = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("text/plain")) { uri ->
@@ -246,9 +249,15 @@ private fun GameVaultApp(app: GameVaultApplication) {
                         search = librarySearch,
                         onSearchChange = { librarySearch = it },
                         sort = librarySort,
-                        onSortChange = { librarySort = it },
+                        onSortChange = {
+                            librarySort = it
+                            libraryPreferences.edit().putString("sort", it).apply()
+                        },
                         sortAscending = librarySortAscending,
-                        onSortDirectionChange = { librarySortAscending = !librarySortAscending },
+                        onSortDirectionChange = {
+                            librarySortAscending = !librarySortAscending
+                            libraryPreferences.edit().putBoolean("sortAscending", librarySortAscending).apply()
+                        },
                         onOpenGame = { viewing = it },
                         onDeleteGame = { game -> scope.launch { app.database.gameDao().delete(game.id) } }
                     )

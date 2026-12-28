@@ -167,7 +167,23 @@
         const clearButton = document.getElementById("clearMyGamesSearch");
         const directionButton = document.getElementById("myGamesSortDirection");
         let sortDirection = "@(ViewBag.SortDirection ?? "desc")";
+        const sortStorageKey = "mygamelist-library-sort";
+        const pageUrl = new URL(window.location.href);
+
+        // Explicit URL settings take precedence; otherwise restore the last choice.
+        try {
+            const savedSort = JSON.parse(localStorage.getItem(sortStorageKey) || "null");
+            if (!pageUrl.searchParams.has("sortBy") && savedSort?.sortBy) {
+                sortSelect.value = savedSort.sortBy;
+            }
+            if (!pageUrl.searchParams.has("sortDirection") && savedSort?.sortDirection) {
+                sortDirection = savedSort.sortDirection;
+            }
+        } catch { }
+
         directionButton.textContent = sortDirection === "asc" ? "↑" : "↓";
+        directionButton.setAttribute("aria-label", `Sort ${sortDirection === "asc" ? "ascending" : "descending"}`);
+        directionButton.title = `Sort ${sortDirection === "asc" ? "ascending" : "descending"}`;
 
         let currentController;
 
@@ -182,6 +198,10 @@
 
             const search = searchInput.value;
             const sortBy = sortSelect.value;
+
+            try {
+                localStorage.setItem(sortStorageKey, JSON.stringify({ sortBy, sortDirection }));
+            } catch { }
 
             clearButton.style.display =
                 search.length > 0 ? "block" : "none";
@@ -251,5 +271,11 @@
         // Initial clear button visibility
         clearButton.style.display =
             searchInput.value.length > 0 ? "block" : "none";
+
+        // The server-rendered first page uses defaults when there are no URL settings.
+        // Refresh the results when a saved preference was restored from local storage.
+        if (!pageUrl.searchParams.has("sortBy") || !pageUrl.searchParams.has("sortDirection")) {
+            updateMyGames();
+        }
     </script>
 }
