@@ -81,7 +81,7 @@ public class RawgGame
     public int? Metacritic { get; set; }
 
     [JsonPropertyName("rating")]
-    public double Rating { get; set; }
+    public double? Rating { get; set; }
 
     [JsonPropertyName("description_raw")]
     public string? Description { get; set; }

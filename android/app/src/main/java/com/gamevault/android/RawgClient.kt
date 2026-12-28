@@ -13,13 +13,14 @@ data class RawgGame(
     val image: String?,
     val released: String?,
     val metacritic: Int?,
+    val publicRating: Double?,
     val description: String?,
     val genres: String,
     val developers: String,
     val publishers: String
 ) {
     fun toEntity() = GameEntity(rawgId = id, name = name, posterUrl = image, released = released,
-        metacritic = metacritic, description = description, genres = genres,
+        metacritic = metacritic, publicRating = publicRating, description = description, genres = genres,
         developers = developers, publishers = publishers)
 }
 
@@ -70,8 +71,9 @@ class RawgClient(private val apiKey: String) {
             genresJson?.optJSONObject(it)?.optString("name")?.takeIf(String::isNotBlank)
         }.joinToString(", ")
         val metacritic = json.opt("metacritic")?.let { if (it == JSONObject.NULL) null else (it as? Number)?.toInt() }
+        val publicRating = json.opt("rating")?.let { if (it == JSONObject.NULL) null else (it as? Number)?.toDouble() }
         return RawgGame(json.optInt("id"), json.optString("name"), json.optString("background_image").ifBlank { null },
-            json.optString("released").ifBlank { null }, metacritic,
+            json.optString("released").ifBlank { null }, metacritic, publicRating,
             json.optString("description_raw").ifBlank { null }, genres,
             names("developers"), names("publishers"))
     }

@@ -30,11 +30,11 @@
                         <p class="game-card-year">@(DateTime.TryParse(game.Released, out var releasedDate) ? releasedDate.Year.ToString() : "Release year unknown")</p>
                         <div class="game-card-footer">
                             <div class="score-block">
-                                <span class="score-label">Metacritic</span>
-                                @if (game.Metacritic.HasValue)
+                                <span class="score-label">Rating</span>
+                                @if (game.Rating.HasValue && game.Rating.Value > 0)
                                 {
-                                    var scoreClass = game.Metacritic.Value >= 70 ? "score-high" : game.Metacritic.Value >= 40 ? "score-mid" : "score-low";
-                                    <span class="score-badge @scoreClass">@game.Metacritic</span>
+                                    var scoreClass = game.Rating.Value * 20 >= 70 ? "score-high" : game.Rating.Value * 20 >= 40 ? "score-mid" : "score-low";
+                                    <span class="score-badge @scoreClass">@Math.Round(game.Rating.Value * 20).ToString("0")</span>
                                 }
                                 else
                                 {

@@ -30,7 +30,7 @@
                             <h2 class="card-title h5">@item.Game.Name</h2>
                             <div class="game-card-footer collection-card-footer">
                                 <div class="score-block">
-                                    <span class="score-label">You rated</span>
+                                    <span class="score-label">YOU RATED</span>
                                     @if (item.MyRating.HasValue)
                                     {
                                         var ratingClass = item.MyRating.Value >= 70 ? "score-high" : item.MyRating.Value >= 40 ? "score-mid" : "score-low";
@@ -41,12 +41,12 @@
                                         <span class="score-badge score-na">—</span>
                                     }
                                 </div>
-                                <div class="score-block metacritic-block">
-                                    <span class="score-label">Metacritic</span>
-                                    @if (item.Game.MetacriticScore.HasValue)
+                                <div class="score-block public-rating-block">
+                                    <span class="score-label">PUBLIC RATING</span>
+                                    @if (item.Game.PublicRating.HasValue)
                                     {
-                                        var metacriticClass = item.Game.MetacriticScore.Value >= 70 ? "score-high" : item.Game.MetacriticScore.Value >= 40 ? "score-mid" : "score-low";
-                                        <span class="score-badge @metacriticClass">@item.Game.MetacriticScore</span>
+                                        var publicRatingClass = item.Game.PublicRating.Value * 20 >= 70 ? "score-high" : item.Game.PublicRating.Value * 20 >= 40 ? "score-mid" : "score-low";
+                                        <span class="score-badge @publicRatingClass">@Math.Round(item.Game.PublicRating.Value * 20).ToString("0")</span>
                                     }
                                     else
                                     {

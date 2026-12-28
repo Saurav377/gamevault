@@ -24,6 +24,8 @@ public class Game
 
     public int? MetacriticScore { get; set; }
 
+    public double? PublicRating { get; set; }
+
     public string? Genres { get; set; }
 
     public string? Developer { get; set; }

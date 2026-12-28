@@ -35,6 +35,9 @@ namespace GameVault.Migrations
                     b.Property<int?>("MetacriticScore")
                         .HasColumnType("INTEGER");
 
+                    b.Property<double?>("PublicRating")
+                        .HasColumnType("REAL");
+
                     b.Property<string>("Name")
                         .IsRequired()
                         .HasMaxLength(200)

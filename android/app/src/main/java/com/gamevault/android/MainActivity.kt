@@ -70,6 +70,7 @@ private fun GameVaultApp(app: GameVaultApplication) {
     var manuallyAdding by remember { mutableStateOf(false) }
     var librarySearch by remember { mutableStateOf("") }
     var librarySort by remember { mutableStateOf("recent") }
+    var librarySortAscending by remember { mutableStateOf(false) }
 
     fun searchGames() {
         val searchText = query.trim()
@@ -164,6 +165,8 @@ private fun GameVaultApp(app: GameVaultApplication) {
                         onSearchChange = { librarySearch = it },
                         sort = librarySort,
                         onSortChange = { librarySort = it },
+                        sortAscending = librarySortAscending,
+                        onSortDirectionChange = { librarySortAscending = !librarySortAscending },
                         onOpenGame = { viewing = it },
                         onDeleteGame = { game -> scope.launch { app.database.gameDao().delete(game.id) } }
                     )
@@ -471,7 +474,7 @@ private fun DiscoverGameCard(game: RawgGame, alreadyAdded: Boolean, onAdd: () ->
         Column(Modifier.weight(1f).padding(horizontal = 12.dp)) {
             Text(game.name, color = MainText, fontWeight = FontWeight.SemiBold, maxLines = 2, overflow = TextOverflow.Ellipsis)
             Text(listOfNotNull(game.released?.take(4), game.genres.takeIf(String::isNotBlank)).joinToString(" · "), color = MutedText, style = MaterialTheme.typography.bodySmall, maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 5.dp))
-            game.metacritic?.let { ScoreBadge("Metacritic", it, Modifier.padding(top = 8.dp)) }
+            game.publicRating?.takeIf { it > 0 }?.let { ScoreBadge("Rating", kotlin.math.round(it * 20).toInt().toString(), Modifier.padding(top = 8.dp)) }
         }
         FilledTonalIconButton(onClick = onAdd, enabled = !alreadyAdded) {
             Icon(if (alreadyAdded) Icons.Default.Check else Icons.Default.Add, if (alreadyAdded) "Added" else "Add to My Games", tint = if (alreadyAdded) MutedText else Accent)
@@ -486,16 +489,20 @@ private fun LibraryScreen(
     onSearchChange: (String) -> Unit,
     sort: String,
     onSortChange: (String) -> Unit,
+    sortAscending: Boolean,
+    onSortDirectionChange: () -> Unit,
     onOpenGame: (GameEntity) -> Unit,
     onDeleteGame: (GameEntity) -> Unit
 ) {
     var sortMenuOpen by remember { mutableStateOf(false) }
+    var gameToRemove by remember { mutableStateOf<GameEntity?>(null) }
     val filtered = games.filter { it.name.contains(search, ignoreCase = true) }.let { list ->
         when (sort) {
-            "name" -> list.sortedBy { it.name.lowercase() }
-            "rating" -> list.sortedByDescending { it.rating ?: -1 }
-            "release" -> list.sortedByDescending { it.released.orEmpty() }
-            else -> list
+            "name" -> if (sortAscending) list.sortedBy { it.name.lowercase() } else list.sortedByDescending { it.name.lowercase() }
+            "rating" -> if (sortAscending) list.sortedBy { it.rating ?: -1 } else list.sortedByDescending { it.rating ?: -1 }
+            "release" -> if (sortAscending) list.sortedBy { it.released.orEmpty() } else list.sortedByDescending { it.released.orEmpty() }
+            "completion" -> if (sortAscending) list.sortedBy { it.dateCompleted.ifBlank { "9999" } } else list.sortedByDescending { it.dateCompleted }
+            else -> if (sortAscending) list.sortedBy { it.dateAdded } else list.sortedByDescending { it.dateAdded }
         }
     }
     Column(Modifier.fillMaxSize()) {
@@ -520,16 +527,19 @@ private fun LibraryScreen(
         )
         Row(Modifier.fillMaxWidth().padding(start = 18.dp, end = 10.dp, bottom = 6.dp), verticalAlignment = Alignment.CenterVertically) {
             Text("${filtered.size} ${if (filtered.size == 1) "game" else "games"}", color = MutedText, modifier = Modifier.weight(1f))
+            Row(verticalAlignment = Alignment.CenterVertically) {
             Box {
                 TextButton(onClick = { sortMenuOpen = true }) {
-                    Text("Sort: ${when (sort) { "name" -> "Name"; "rating" -> "Rating"; "release" -> "Release"; else -> "Recent" }}", color = Accent)
+                    Text("Sort: ${when (sort) { "name" -> "Name"; "rating" -> "Rating"; "release" -> "Release"; "completion" -> "Completion"; else -> "Recent" }}", color = Accent)
                     Icon(Icons.Default.ArrowDropDown, null, tint = Accent)
                 }
                 DropdownMenu(expanded = sortMenuOpen, onDismissRequest = { sortMenuOpen = false }) {
-                    listOf("recent" to "Recently Added", "name" to "Name (A-Z)", "rating" to "Highest Rated", "release" to "Newest Releases").forEach { (key, label) ->
+                    listOf("recent" to "Recently Added", "name" to "Name", "rating" to "Highest Rated", "release" to "Releases", "completion" to "Completion Order").forEach { (key, label) ->
                         DropdownMenuItem(text = { Text(label) }, onClick = { onSortChange(key); sortMenuOpen = false })
                     }
                 }
+            }
+            TextButton(onClick = onSortDirectionChange) { Text(if (sortAscending) "↑" else "↓", color = Accent, style = MaterialTheme.typography.titleLarge) }
             }
         }
         if (filtered.isEmpty()) {
@@ -545,10 +555,24 @@ private fun LibraryScreen(
                 verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
                 items(filtered, key = { it.id }) { game ->
-                    LibraryGameCard(game, onClick = { onOpenGame(game) }, onDelete = { onDeleteGame(game) })
+                    LibraryGameCard(game, onClick = { onOpenGame(game) }, onDelete = { gameToRemove = game })
                 }
             }
         }
+    }
+    gameToRemove?.let { game ->
+        AlertDialog(
+            onDismissRequest = { gameToRemove = null },
+            title = { Text("Remove game?", color = MainText) },
+            text = { Text("Are you sure you want to remove ${game.name} from My Games?", color = MutedText) },
+            confirmButton = {
+                TextButton(onClick = { onDeleteGame(game); gameToRemove = null }) {
+                    Text("Remove", color = Color(0xFFDF5962))
+                }
+            },
+            dismissButton = { TextButton(onClick = { gameToRemove = null }) { Text("Cancel", color = MutedText) } },
+            containerColor = Color(0xFF18181F)
+        )
     }
 }
 
@@ -561,7 +585,7 @@ private fun LibraryGameCard(game: GameEntity, onClick: () -> Unit, onDelete: () 
         Poster(game.posterUrl, Modifier.size(width = 82.dp, height = 92.dp))
         Column(Modifier.weight(1f).padding(horizontal = 11.dp)) {
             YearsLine(game)
-            Text(game.name, color = MainText, fontWeight = FontWeight.SemiBold, maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 4.dp))
+            Text(game.name, color = MainText, fontSize = 17.sp, fontWeight = FontWeight.SemiBold, maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 4.dp))
             ScoreRow(game, compact = true, modifier = Modifier.padding(top = 7.dp))
             CompletionLine(game.completionPercentage, Modifier.padding(top = 5.dp))
         }
@@ -583,8 +607,17 @@ private fun YearsLine(game: GameEntity) {
 @Composable
 private fun ScoreRow(game: GameEntity, compact: Boolean, modifier: Modifier = Modifier) {
     Row(modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(if (compact) 6.dp else 12.dp)) {
-        ScoreBadge("You rated", game.rating, Modifier.weight(1f))
-        ScoreBadge("Metacritic", game.metacritic, Modifier.weight(1f))
+        ScoreBadge("YOU RATED", game.rating, Modifier.weight(1f))
+        ScoreBadge("PUBLIC RATING", game.publicRating?.takeIf { it > 0 }?.let { kotlin.math.round(it * 20).toInt().toString() }, Modifier.weight(1f))
+    }
+}
+
+@Composable
+private fun ScoreBadge(label: String, score: String?, modifier: Modifier = Modifier) {
+    Column(modifier, horizontalAlignment = Alignment.CenterHorizontally) {
+        Text(label, color = MutedText, fontSize = 9.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        Text(score ?: "—", color = MainText, fontSize = 12.sp, fontWeight = FontWeight.Bold,
+            modifier = Modifier.padding(top = 3.dp).clip(RoundedCornerShape(5.dp)).background(Color(0xFF3A3942)).padding(horizontal = 8.dp, vertical = 3.dp))
     }
 }
 
@@ -653,6 +686,7 @@ private fun EmptyPanel(title: String, detail: String, icon: androidx.compose.ui.
 
 @Composable
 private fun GameDetailsDialog(game: GameEntity, onDismiss: () -> Unit, onEdit: () -> Unit, onRemove: () -> Unit) {
+    var confirmRemove by remember(game.id) { mutableStateOf(false) }
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(game.name, color = MainText, fontWeight = FontWeight.Bold) },
@@ -664,7 +698,7 @@ private fun GameDetailsDialog(game: GameEntity, onDismiss: () -> Unit, onEdit: (
                     "Genres" to game.genres.ifBlank { "Unknown" },
                     "Developer" to game.developers.ifBlank { "Unknown" },
                     "Publisher" to game.publishers.ifBlank { "Unknown" },
-                    "Metacritic" to (game.metacritic?.toString() ?: "N/A")
+                    "PUBLIC RATING" to (game.publicRating?.takeIf { it > 0 }?.let { kotlin.math.round(it * 20).toInt().toString() } ?: "N/A")
                 ))
                 DetailSection("My Experience", listOf(
                     "My Rating" to (game.rating?.toString() ?: "Not rated"),
@@ -681,7 +715,7 @@ private fun GameDetailsDialog(game: GameEntity, onDismiss: () -> Unit, onEdit: (
         },
         dismissButton = {
             Row {
-                TextButton(onClick = onRemove) { Text("Remove", color = Color(0xFFDF5962)) }
+                TextButton(onClick = { confirmRemove = true }) { Text("Remove", color = Color(0xFFDF5962)) }
                 TextButton(onClick = onDismiss) { Text("Close", color = MutedText) }
             }
         },
@@ -689,6 +723,18 @@ private fun GameDetailsDialog(game: GameEntity, onDismiss: () -> Unit, onEdit: (
         titleContentColor = MainText,
         textContentColor = MainText
     )
+    if (confirmRemove) {
+        AlertDialog(
+            onDismissRequest = { confirmRemove = false },
+            title = { Text("Remove game?", color = MainText) },
+            text = { Text("Are you sure you want to remove ${game.name} from My Games?", color = MutedText) },
+            confirmButton = {
+                TextButton(onClick = onRemove) { Text("Remove", color = Color(0xFFDF5962)) }
+            },
+            dismissButton = { TextButton(onClick = { confirmRemove = false }) { Text("Cancel", color = MutedText) } },
+            containerColor = Color(0xFF18181F)
+        )
+    }
 }
 
 @Composable
@@ -1046,8 +1092,8 @@ private fun HomePhonePreview() {
 @Composable
 private fun DiscoverPhonePreview() {
     val trending = listOf(
-        RawgGame(3498, "Grand Theft Auto V", null, "2013-09-17", 92, null, "Action, Adventure", "Rockstar North", "Rockstar Games"),
-        RawgGame(3328, "The Witcher 3: Wild Hunt", null, "2015-05-18", 93, null, "RPG", "CD PROJEKT RED", "CD PROJEKT RED")
+        RawgGame(3498, "Grand Theft Auto V", null, "2013-09-17", 92, 4.5, null, "Action, Adventure", "Rockstar North", "Rockstar Games"),
+        RawgGame(3328, "The Witcher 3: Wild Hunt", null, "2015-05-18", 93, 4.7, null, "RPG", "CD PROJEKT RED", "CD PROJEKT RED")
     )
     PreviewShell(tab = 1) {
         DiscoverScreen(query = "", onQueryChange = {}, onSearch = {}, results = trending, busy = false, games = previewGames, onRefresh = {}, onAdd = {})
@@ -1058,7 +1104,7 @@ private fun DiscoverPhonePreview() {
 @Composable
 private fun LibraryPhonePreview() {
     PreviewShell(tab = 2) {
-        LibraryScreen(previewGames, search = "", onSearchChange = {}, sort = "recent", onSortChange = {}, onOpenGame = {}, onDeleteGame = {})
+        LibraryScreen(previewGames, search = "", onSearchChange = {}, sort = "recent", onSortChange = {}, sortAscending = false, onSortDirectionChange = {}, onOpenGame = {}, onDeleteGame = {})
     }
 }
 

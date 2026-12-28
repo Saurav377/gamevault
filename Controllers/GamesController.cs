@@ -114,6 +114,7 @@ public class GamesController : Controller
                 rawgGame.Released, out var releaseDate)
                     ? releaseDate : null,
             MetacriticScore = rawgGame.Metacritic,
+            PublicRating = rawgGame.Rating,
             Genres = string.Join(", ", rawgGame.Genres.Select(g => g.Name)),
             Developer = string.Join(", ", rawgGame.Developers.Select(d => d.Name)),
             Publisher = string.Join(", ", rawgGame.Publishers.Select(p => p.Name))

@@ -17,7 +17,7 @@ public class MyGamesController : Controller
 
 
 
-    public async Task<IActionResult> Index(string? search, string sortBy = "recent")
+    public async Task<IActionResult> Index(string? search, string sortBy = "recent", string sortDirection = "desc")
     {
         IQueryable<MyGame> query = _context.MyGames
             .Include(m => m.Game);
@@ -28,45 +28,42 @@ public class MyGamesController : Controller
                 EF.Functions.Like(m.Game.Name, $"%{search}%"));
         }
 
-        query = sortBy switch
-        {
-            "name" => query.OrderBy(m => m.Game.Name),
-            "rating" => query.OrderByDescending(m => m.MyRating),
-            "release" => query.OrderByDescending(m => m.Game.ReleaseDate),
-            _ => query.OrderByDescending(m => m.DateAdded)
-        };
+        query = ApplySort(query, sortBy, sortDirection);
 
         var myGames = await query.ToListAsync();
 
         ViewBag.SortBy = sortBy;
+        ViewBag.SortDirection = sortDirection;
         ViewBag.Search = search;
 
         return View(myGames);
     }
 
     [HttpGet]
-    public async Task<IActionResult> Search(string? search, string sortBy = "recent")
+    public async Task<IActionResult> Search(string? search, string sortBy = "recent", string sortDirection = "desc")
     {
-        IQueryable<MyGame> query = _context.MyGames
-            .Include(m => m.Game);
+        IQueryable<MyGame> query = _context.MyGames.Include(m => m.Game);
 
         if (!string.IsNullOrWhiteSpace(search))
-        {
-            query = query.Where(m =>
-                EF.Functions.Like(m.Game.Name, $"%{search}%"));
-        }
+            query = query.Where(m => EF.Functions.Like(m.Game.Name, $"%{search}%"));
 
+        query = ApplySort(query, sortBy, sortDirection);
+        var myGames = await query.ToListAsync();
+        return PartialView("_MyGamesList", myGames);
+    }
+
+    private static IQueryable<MyGame> ApplySort(IQueryable<MyGame> query, string sortBy, string sortDirection)
+    {
+        var descending = sortDirection != "asc";
         query = sortBy switch
         {
-            "name" => query.OrderBy(m => m.Game.Name),
-            "rating" => query.OrderByDescending(m => m.MyRating),
-            "release" => query.OrderByDescending(m => m.Game.ReleaseDate),
-            _ => query.OrderByDescending(m => m.DateAdded)
+            "name" => descending ? query.OrderByDescending(m => m.Game.Name) : query.OrderBy(m => m.Game.Name),
+            "rating" => descending ? query.OrderByDescending(m => m.MyRating) : query.OrderBy(m => m.MyRating),
+            "release" => descending ? query.OrderByDescending(m => m.Game.ReleaseDate) : query.OrderBy(m => m.Game.ReleaseDate),
+            "completion" => descending ? query.OrderByDescending(m => m.DateCompleted) : query.OrderBy(m => m.DateCompleted),
+            _ => descending ? query.OrderByDescending(m => m.DateAdded) : query.OrderBy(m => m.DateAdded)
         };
-
-        var myGames = await query.ToListAsync();
-
-        return PartialView("_MyGamesList", myGames);
+        return query;
     }
 
 

@@ -362,7 +362,7 @@ h1 { line-height: 1.12; }
 .card-title { line-height: 1.35; }
 .game-card { height: 100%; }
 .game-card .card-body { display: flex; flex-direction: column; align-items: flex-start; }
-.game-card .card-title { font-size: 1.05rem; }
+.game-card .card-title { font-size: 1.15rem; }
 .game-card .card-img-top { width: 100%; aspect-ratio: 16 / 9; object-fit: cover; }
 .game-card .card-body { gap: .5rem; }
 .game-card-footer { display: flex; align-items: stretch; justify-content: space-between; gap: .7rem; width: 100%; margin-top: auto; padding-top: .35rem; border-top: 0; }

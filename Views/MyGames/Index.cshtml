@@ -9,7 +9,7 @@
 
     <div class="d-flex flex-wrap justify-content-between align-items-end gap-3 mb-4 page-heading">
 
-        <div>
+        <div class="d-flex align-items-center gap-2">
             <h1 class="display-5 fw-bold">My Games</h1>
             <p class="text-secondary mb-0">
                 Your personal library, progress, and ratings in one place.
@@ -25,7 +25,7 @@
                 </option>
 
                 <option value="name" selected="@(ViewBag.SortBy == "name")">
-                    Name (A–Z)
+                    Name
                 </option>
 
                 <option value="rating" selected="@(ViewBag.SortBy == "rating")">
@@ -35,8 +35,12 @@
                 <option value="release" selected="@(ViewBag.SortBy == "release")">
                     Newest Releases
                 </option>
+                <option value="completion" selected="@(ViewBag.SortBy == "completion")">
+                    Completion Order
+                </option>
 
             </select>
+            <button type="button" id="myGamesSortDirection" class="btn btn-outline-secondary" aria-label="Sort descending" title="Sort descending">↓</button>
         </div>
 
     </div>
@@ -99,7 +103,7 @@
                                     <h2 class="card-title h5">@item.Game.Name</h2>
                                     <div class="game-card-footer collection-card-footer">
                                         <div class="score-block">
-                                            <span class="score-label">You rated</span>
+                                            <span class="score-label">YOU RATED</span>
                                             @if (item.MyRating.HasValue)
                                             {
                                                 var ratingClass = item.MyRating.Value >= 70 ? "score-high" : item.MyRating.Value >= 40 ? "score-mid" : "score-low";
@@ -107,12 +111,12 @@
                                             }
                                             else { <span class="score-badge score-na">—</span> }
                                         </div>
-                                        <div class="score-block metacritic-block">
-                                            <span class="score-label">Metacritic</span>
-                                            @if (item.Game.MetacriticScore.HasValue)
+                                        <div class="score-block public-rating-block">
+                                            <span class="score-label">PUBLIC RATING</span>
+                                            @if (item.Game.PublicRating.HasValue)
                                             {
-                                                var metacriticClass = item.Game.MetacriticScore.Value >= 70 ? "score-high" : item.Game.MetacriticScore.Value >= 40 ? "score-mid" : "score-low";
-                                                <span class="score-badge @metacriticClass">@item.Game.MetacriticScore</span>
+                                                var publicRatingClass = item.Game.PublicRating.Value * 20 >= 70 ? "score-high" : item.Game.PublicRating.Value * 20 >= 40 ? "score-mid" : "score-low";
+                                                <span class="score-badge @publicRatingClass">@Math.Round(item.Game.PublicRating.Value * 20).ToString("0")</span>
                                             }
                                             else { <span class="score-badge score-na">N/A</span> }
                                         </div>
@@ -157,6 +161,9 @@
         const sortSelect = document.getElementById("myGamesSort");
         const resultsContainer = document.getElementById("myGamesResults");
         const clearButton = document.getElementById("clearMyGamesSearch");
+        const directionButton = document.getElementById("myGamesSortDirection");
+        let sortDirection = "@(ViewBag.SortDirection ?? "desc")";
+        directionButton.textContent = sortDirection === "asc" ? "↑" : "↓";
 
         let currentController;
 
@@ -178,7 +185,8 @@
             try {
                 const params = new URLSearchParams({
                     search: search,
-                    sortBy: sortBy
+                    sortBy: sortBy,
+                    sortDirection: sortDirection
                 });
 
                 const response = await fetch(
@@ -197,6 +205,7 @@
 
                     const url = new URL(window.location);
                     url.searchParams.set("sortBy", sortBy);
+                    url.searchParams.set("sortDirection", sortDirection);
 
                     if (search) {
                         url.searchParams.set("search", search);
@@ -220,6 +229,13 @@
 
         // Update when sorting changes
         sortSelect.addEventListener("change", updateMyGames);
+        directionButton.addEventListener("click", () => {
+            sortDirection = sortDirection === "asc" ? "desc" : "asc";
+            directionButton.textContent = sortDirection === "asc" ? "↑" : "↓";
+            directionButton.setAttribute("aria-label", `Sort ${sortDirection === "asc" ? "ascending" : "descending"}`);
+            directionButton.title = `Sort ${sortDirection === "asc" ? "ascending" : "descending"}`;
+            updateMyGames();
+        });
 
         // Clear search
         clearButton.addEventListener("click", () => {

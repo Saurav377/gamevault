@@ -26,15 +26,32 @@
             asp-action="Remove"
             asp-route-id="@Model.Id"
             method="post"
-            onsubmit="return confirm('Are you sure you want to remove this game from MyGames?');">
+            id="removeGameForm"
+            >
 
             @Html.AntiForgeryToken()
 
-            <button type="submit" class="btn btn-outline-danger">
+            <button type="button" class="btn btn-outline-danger" data-bs-toggle="modal" data-bs-target="#confirmRemoveGame">
                 Remove from MyGames
             </button>
 
         </form>
+
+        <div class="modal fade" id="confirmRemoveGame" tabindex="-1" aria-labelledby="confirmRemoveGameTitle" aria-hidden="true">
+            <div class="modal-dialog modal-dialog-centered">
+                <div class="modal-content">
+                    <div class="modal-header">
+                        <h2 class="modal-title fs-5" id="confirmRemoveGameTitle">Remove game?</h2>
+                        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                    </div>
+                    <div class="modal-body">Are you sure you want to remove <strong>@Model.Game.Name</strong> from My Games?</div>
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
+                        <button type="submit" form="removeGameForm" class="btn btn-danger">Remove</button>
+                    </div>
+                </div>
+            </div>
+        </div>
 
     </div>
 
@@ -69,7 +86,7 @@
                             <div><dt>Genres</dt><dd>@(Model.Game.Genres ?? "Unknown")</dd></div>
                             <div><dt>Developer</dt><dd>@(Model.Game.Developer ?? "Unknown")</dd></div>
                             <div><dt>Publisher</dt><dd>@(Model.Game.Publisher ?? "Unknown")</dd></div>
-                            <div><dt>Metacritic</dt><dd>@(Model.Game.MetacriticScore?.ToString() ?? "N/A")</dd></div>
+                            <div><dt>PUBLIC RATING</dt><dd>@(Model.Game.PublicRating.HasValue ? Math.Round(Model.Game.PublicRating.Value * 20).ToString("0") : "N/A")</dd></div>
                         </dl>
                     </div>
                 </section>
