@@ -7,48 +7,53 @@
 
 <div class="container py-5">
 
-    <div class="mb-5">
-        <h1 class="display-4 fw-bold">MyGameList</h1>
-        <p class="text-secondary">
-            Your gaming journey, all in one place.
-        </p>
+    <div class="dashboard-hero mb-5">
+        <div>
+            <span class="eyebrow">Your personal game library</span>
+            <h1 class="display-4 fw-bold mb-3">MyGameList</h1>
+            <p class="text-secondary mb-0">Your gaming journey, all in one place.</p>
+        </div>
+        <div class="d-flex flex-wrap gap-2">
+            <a asp-controller="Games" asp-action="SearchPage" class="btn btn-primary">Discover games</a>
+            <a asp-controller="MyGames" asp-action="Index" class="btn btn-outline-secondary">Open my library</a>
+        </div>
     </div>
 
     <!-- Statistics -->
     <div class="row g-4 mb-5">
 
         <div class="col-6 col-lg-3">
-            <div class="card border-0 shadow-sm h-100">
+            <div class="card stat-card h-100">
                 <div class="card-body">
-                    <p class="text-secondary mb-2">Total Games</p>
-                    <h2 class="fw-bold">@Model.TotalGames</h2>
+                    <p class="stat-label">Total games</p>
+                    <h2 class="stat-value">@Model.TotalGames</h2>
                 </div>
             </div>
         </div>
 
         <div class="col-6 col-lg-3">
-            <div class="card border-0 shadow-sm h-100">
+            <div class="card stat-card h-100">
                 <div class="card-body">
-                    <p class="text-secondary mb-2">Completed</p>
-                    <h2 class="fw-bold">@Model.CompletedGames</h2>
+                    <p class="stat-label">Completed</p>
+                    <h2 class="stat-value">@Model.CompletedGames</h2>
                 </div>
             </div>
         </div>
 
         <div class="col-6 col-lg-3">
-            <div class="card border-0 shadow-sm h-100">
+            <div class="card stat-card h-100">
                 <div class="card-body">
-                    <p class="text-secondary mb-2">In Progress</p>
-                    <h2 class="fw-bold">@Model.InProgressGames</h2>
+                    <p class="stat-label">In progress</p>
+                    <h2 class="stat-value">@Model.InProgressGames</h2>
                 </div>
             </div>
         </div>
 
         <div class="col-6 col-lg-3">
-            <div class="card border-0 shadow-sm h-100">
+            <div class="card stat-card h-100">
                 <div class="card-body">
-                    <p class="text-secondary mb-2">Average Rating</p>
-                    <h2 class="fw-bold">@Model.AverageRating</h2>
+                    <p class="stat-label">Average rating</p>
+                    <h2 class="stat-value">@Model.AverageRating</h2>
                 </div>
             </div>
         </div>
@@ -132,15 +137,12 @@
     }
     else
     {
-        <p class="text-secondary">
-            Your collection is empty. Start adding games!
-        </p>
-
-        <a asp-controller="Games"
-           asp-action="SearchPage"
-           class="btn btn-primary">
-            Discover Games
-        </a>
+        <div class="empty-state text-center">
+            <span class="eyebrow">Start your collection</span>
+            <h2 class="h4 mb-2">Your library is waiting</h2>
+            <p class="text-secondary mb-3">Discover a game and keep your progress, ratings, and notes together.</p>
+            <a asp-controller="Games" asp-action="SearchPage" class="btn btn-primary">Discover games</a>
+        </div>
     }
 
 
@@ -158,7 +160,7 @@
                 asp-route-id="@Model.HighestRated.Id"
                 class="text-decoration-none text-reset">
 
-                    <div class="card h-100 border-0 shadow-sm">
+                    <div class="card h-100 border-0 shadow-sm dashboard-feature-card">
                         @if (!string.IsNullOrEmpty(Model.HighestRated.Game.PosterUrl))
                         {
                             <img src="@Model.HighestRated.Game.PosterUrl"
@@ -206,7 +208,7 @@
                 asp-route-id="@Model.LowestRated.Id"
                 class="text-decoration-none text-reset">
 
-                    <div class="card h-100 border-0 shadow-sm">
+                    <div class="card h-100 border-0 shadow-sm dashboard-feature-card">
                         @if (!string.IsNullOrEmpty(Model.LowestRated.Game.PosterUrl))
                         {
                             <img src="@Model.LowestRated.Game.PosterUrl"

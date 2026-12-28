@@ -1,0 +1,83 @@
+@{
+    ViewData["Title"] = "Settings";
+}
+
+<div class="page-heading mb-4">
+    <span class="eyebrow">Make it yours</span>
+    <h1 class="display-5 fw-bold">Settings</h1>
+    <p class="text-secondary mb-0">Choose how MyGameList looks and manage a backup of your library.</p>
+</div>
+
+@if (TempData["Message"] is string message)
+{
+    <div class="alert alert-info" role="status">@message</div>
+}
+@if (TempData["ImportError"] is string importError)
+{
+    <div class="alert alert-danger" role="alert">@importError</div>
+}
+
+<section class="settings-section mb-4" aria-labelledby="appearanceHeading">
+    <div class="settings-section-heading">
+        <div>
+            <h2 id="appearanceHeading" class="h4 mb-1">Appearance</h2>
+            <p class="text-secondary mb-0">Pick an accent color and choose its dark or light version.</p>
+        </div>
+        <span id="themeStatus" class="settings-selection" aria-live="polite"></span>
+    </div>
+
+    <div class="theme-grid">
+        <button type="button" class="theme-choice" data-theme-choice="blue-dark" aria-pressed="false">
+            <span class="theme-preview theme-preview-blue-dark" aria-hidden="true"><i></i><i></i><b></b></span>
+            <span class="theme-choice-copy"><strong>Blue</strong><small>Dark</small></span>
+        </button>
+        <button type="button" class="theme-choice" data-theme-choice="blue-light" aria-pressed="false">
+            <span class="theme-preview theme-preview-blue-light" aria-hidden="true"><i></i><i></i><b></b></span>
+            <span class="theme-choice-copy"><strong>Blue</strong><small>Light</small></span>
+        </button>
+        <button type="button" class="theme-choice" data-theme-choice="purple-dark" aria-pressed="false">
+            <span class="theme-preview theme-preview-purple-dark" aria-hidden="true"><i></i><i></i><b></b></span>
+            <span class="theme-choice-copy"><strong>Purple</strong><small>Dark</small></span>
+        </button>
+        <button type="button" class="theme-choice" data-theme-choice="purple-light" aria-pressed="false">
+            <span class="theme-preview theme-preview-purple-light" aria-hidden="true"><i></i><i></i><b></b></span>
+            <span class="theme-choice-copy"><strong>Purple</strong><small>Light</small></span>
+        </button>
+        <button type="button" class="theme-choice" data-theme-choice="green-dark" aria-pressed="false">
+            <span class="theme-preview theme-preview-green-dark" aria-hidden="true"><i></i><i></i><b></b></span>
+            <span class="theme-choice-copy"><strong>Green</strong><small>Dark</small></span>
+        </button>
+        <button type="button" class="theme-choice" data-theme-choice="green-light" aria-pressed="false">
+            <span class="theme-preview theme-preview-green-light" aria-hidden="true"><i></i><i></i><b></b></span>
+            <span class="theme-choice-copy"><strong>Green</strong><small>Light</small></span>
+        </button>
+    </div>
+</section>
+
+<section class="settings-section" aria-labelledby="libraryBackupHeading">
+    <div class="settings-section-heading">
+        <div>
+            <h2 id="libraryBackupHeading" class="h4 mb-1">Library backup</h2>
+            <p class="text-secondary mb-0">Export your game details to a text file or restore them later.</p>
+        </div>
+    </div>
+    <div class="settings-backup-row">
+        <div class="settings-backup-description">
+            <strong>Export your library</strong>
+            <span>Downloads a readable TXT file with game details, ratings, progress, notes, and dates. Descriptions are excluded.</span>
+        </div>
+        <a asp-controller="MyGames" asp-action="Export" class="btn btn-outline-primary">Export TXT</a>
+    </div>
+    <div class="settings-backup-row">
+        <div class="settings-backup-description">
+            <strong>Import a library</strong>
+            <span>Games already in your library are skipped and left unchanged.</span>
+        </div>
+        <form asp-controller="MyGames" asp-action="Import" method="post" enctype="multipart/form-data" class="settings-import-form">
+            @Html.AntiForgeryToken()
+            <label class="visually-hidden" for="gameListImportFile">Choose a GameVault text export</label>
+            <input id="gameListImportFile" type="file" name="file" accept=".txt,text/plain" class="form-control" required />
+            <button type="submit" class="btn btn-primary">Import list</button>
+        </form>
+    </div>
+</section>

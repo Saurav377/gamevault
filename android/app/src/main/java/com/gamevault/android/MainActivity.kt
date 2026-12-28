@@ -1,8 +1,11 @@
 package com.gamevault.android
 
 import android.os.Bundle
+import android.content.Context
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
@@ -18,6 +21,8 @@ import androidx.compose.material.icons.automirrored.filled.ArrowForward
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -37,15 +42,42 @@ import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 import java.time.format.TextStyle
 import java.util.Locale
+import java.time.Instant
+import org.json.JSONArray
+import org.json.JSONObject
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 
-private val PageBackground = Color(0xFF101014)
-private val CardSurface = Color(0xFF19191F)
-private val HoverSurface = Color(0xFF24242C)
-private val MainText = Color(0xFFF5F5F5)
-private val MutedText = Color(0xFF9999A5)
-private val Accent = Color(0xFF51ACD6)
-private val Border = Color(0xFF292930)
+private data class AppPalette(
+    val background: Color,
+    val surface: Color,
+    val surfaceVariant: Color,
+    val text: Color,
+    val muted: Color,
+    val accent: Color,
+    val border: Color,
+    val header: Color,
+    val light: Boolean
+)
+
+private val palettes = mapOf(
+    "blue-dark" to AppPalette(Color(0xFF101014), Color(0xFF19191F), Color(0xFF24242C), Color(0xFFF5F5F5), Color(0xFF9999A5), Color(0xFF51ACD6), Color(0xFF292930), Color(0xFF151519), false),
+    "blue-light" to AppPalette(Color(0xFFEDF6FB), Color(0xFFF9FCFE), Color(0xFFE3F0F7), Color(0xFF172D3B), Color(0xFF5F7482), Color(0xFF51ACD6), Color(0xFFC9DCE8), Color(0xFFF5FAFD), true),
+    "purple-dark" to AppPalette(Color(0xFF110F17), Color(0xFF1C1923), Color(0xFF282331), Color(0xFFF5F1FA), Color(0xFFAAA2B2), Color(0xFFB99AF5), Color(0xFF37313F), Color(0xFF18151F), false),
+    "purple-light" to AppPalette(Color(0xFFF4F0FA), Color(0xFFFCFAFF), Color(0xFFEEE7F8), Color(0xFF30243E), Color(0xFF756984), Color(0xFF805BB7), Color(0xFFD9CDE9), Color(0xFFF9F6FD), true),
+    "green-dark" to AppPalette(Color(0xFF0F1513), Color(0xFF18211E), Color(0xFF22302A), Color(0xFFF0F6F2), Color(0xFFA0AFA6), Color(0xFF67C89B), Color(0xFF2D3D35), Color(0xFF141C18), false),
+    "green-light" to AppPalette(Color(0xFFEEF7F1), Color(0xFFFBFEFC), Color(0xFFE5F2E9), Color(0xFF1D3829), Color(0xFF637B6B), Color(0xFF368A64), Color(0xFFC9DFD0), Color(0xFFF6FBF7), true)
+)
+
+private var activePalette by mutableStateOf(palettes.getValue("blue-dark"))
+private val PageBackground get() = activePalette.background
+private val CardSurface get() = activePalette.surface
+private val HoverSurface get() = activePalette.surfaceVariant
+private val MainText get() = activePalette.text
+private val MutedText get() = activePalette.muted
+private val Accent get() = activePalette.accent
+private val Border get() = activePalette.border
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -59,6 +91,8 @@ class MainActivity : ComponentActivity() {
 private fun GameVaultApp(app: GameVaultApplication) {
     val scope = rememberCoroutineScope()
     val games by app.database.gameDao().observeAll().collectAsStateWithLifecycle(emptyList())
+    val preferences = remember { app.getSharedPreferences("appearance", Context.MODE_PRIVATE) }
+    var themeKey by remember { mutableStateOf(preferences.getString("theme", "blue-dark")?.takeIf { it in palettes } ?: "blue-dark") }
     var tab by remember { mutableIntStateOf(0) }
     var query by remember { mutableStateOf("") }
     var results by remember { mutableStateOf<List<RawgGame>>(emptyList()) }
@@ -71,6 +105,54 @@ private fun GameVaultApp(app: GameVaultApplication) {
     var librarySearch by remember { mutableStateOf("") }
     var librarySort by remember { mutableStateOf("recent") }
     var librarySortAscending by remember { mutableStateOf(false) }
+    var pendingExport by remember { mutableStateOf<String?>(null) }
+
+    val exportLauncher = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("text/plain")) { uri ->
+        val exportText = pendingExport
+        if (uri != null && exportText != null) {
+            scope.launch {
+                runCatching {
+                    withContext(Dispatchers.IO) {
+                        app.contentResolver.openOutputStream(uri)?.use { it.write(exportText.toByteArray(Charsets.UTF_8)) }
+                            ?: error("Unable to open the selected file.")
+                    }
+                }.onSuccess { message = "Your game list was exported." }
+                    .onFailure { message = it.message ?: "Unable to export your game list." }
+                pendingExport = null
+            }
+        } else pendingExport = null
+    }
+
+    val importLauncher = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri != null) {
+            val currentGames = games
+            scope.launch {
+                runCatching {
+                    val imported = withContext(Dispatchers.IO) {
+                        val contents = app.contentResolver.openInputStream(uri)?.use { stream ->
+                            String(stream.readBoundedBytes(5_000_000), Charsets.UTF_8)
+                        } ?: error("Unable to read the selected file.")
+                        parseGameList(contents)
+                    }
+                    val seenIds = currentGames.mapTo(mutableSetOf()) { it.rawgId }
+                    var added = 0
+                    var skipped = 0
+                    imported.forEach { game ->
+                        if (!seenIds.add(game.rawgId)) skipped++
+                        else if (app.database.gameDao().insertIfAbsent(game) == -1L) skipped++
+                        else added++
+                    }
+                    "Imported $added game${if (added == 1) "" else "s"}. Skipped $skipped already in your library or duplicated in the file."
+                }.onSuccess { message = it }
+                    .onFailure { message = it.message ?: "Unable to import this game list." }
+            }
+        }
+    }
+
+    LaunchedEffect(themeKey) {
+        activePalette = palettes.getValue(themeKey)
+        preferences.edit().putString("theme", themeKey).apply()
+    }
 
     fun searchGames() {
         val searchText = query.trim()
@@ -98,7 +180,7 @@ private fun GameVaultApp(app: GameVaultApplication) {
         Scaffold(
             containerColor = PageBackground,
             bottomBar = {
-                NavigationBar(containerColor = Color(0xFF151519)) {
+                NavigationBar(containerColor = activePalette.header) {
                     NavigationBarItem(
                         selected = tab == 0,
                         onClick = { tab = 0 },
@@ -112,7 +194,7 @@ private fun GameVaultApp(app: GameVaultApplication) {
                         label = { Text("Discover") }
                     )
                     NavigationBarItem(
-                        selected = tab == 2,
+                        selected = tab == 2 || tab == 3,
                         onClick = { tab = 2 },
                         icon = { Icon(Icons.Default.SportsEsports, null) },
                         label = { Text("My Games") }
@@ -128,7 +210,7 @@ private fun GameVaultApp(app: GameVaultApplication) {
             }
         ) { padding ->
             Column(Modifier.fillMaxSize().padding(padding)) {
-                AppHeader(tab)
+                AppHeader(tab, onOpenSettings = { tab = 3 }, onBack = { tab = 2 })
                 when (tab) {
                     0 -> DashboardScreen(
                         games = games,
@@ -159,7 +241,7 @@ private fun GameVaultApp(app: GameVaultApplication) {
                         },
                         onAdd = { selected = it }
                     )
-                    else -> LibraryScreen(
+                    2 -> LibraryScreen(
                         games = games,
                         search = librarySearch,
                         onSearchChange = { librarySearch = it },
@@ -169,6 +251,18 @@ private fun GameVaultApp(app: GameVaultApplication) {
                         onSortDirectionChange = { librarySortAscending = !librarySortAscending },
                         onOpenGame = { viewing = it },
                         onDeleteGame = { game -> scope.launch { app.database.gameDao().delete(game.id) } }
+                    )
+                    else -> SettingsScreen(
+                        themeKey = themeKey,
+                        onThemeChange = { key ->
+                            themeKey = key
+                            activePalette = palettes.getValue(key)
+                        },
+                        onExport = {
+                            pendingExport = exportGameList(games)
+                            exportLauncher.launch("my-games.txt")
+                        },
+                        onImport = { importLauncher.launch(arrayOf("text/plain", "application/json")) }
                     )
                 }
             }
@@ -252,35 +346,225 @@ private fun GameVaultApp(app: GameVaultApplication) {
     }
 }
 
-@Composable
-private fun GameVaultTheme(content: @Composable () -> Unit) {
-    MaterialTheme(colorScheme = darkColorScheme(
-        background = PageBackground,
-        surface = CardSurface,
-        surfaceVariant = HoverSurface,
-        primary = Accent,
-        onPrimary = Color(0xFF111114),
-        onBackground = MainText,
-        onSurface = MainText,
-        secondary = MutedText,
-        outline = Border
-    ), content = content)
+private fun exportGameList(games: List<GameEntity>): String {
+    val items = JSONArray()
+    games.sortedBy { it.name.lowercase() }.forEach { game ->
+        val item = JSONObject()
+            .put("RawgId", game.rawgId)
+            .put("Name", game.name)
+            .put("MetacriticScore", game.metacritic ?: JSONObject.NULL)
+            .put("Genres", game.genres.takeIf { it.isNotBlank() } ?: JSONObject.NULL)
+            .put("Developer", game.developers.takeIf { it.isNotBlank() } ?: JSONObject.NULL)
+            .put("Publisher", game.publishers.takeIf { it.isNotBlank() } ?: JSONObject.NULL)
+            .put("MyRating", game.rating ?: JSONObject.NULL)
+            .put("CompletionPercentage", game.completionPercentage)
+            .put("Platform", game.platform.takeIf { it.isNotBlank() } ?: JSONObject.NULL)
+            .put("PersonalNotes", game.notes.takeIf { it.isNotBlank() } ?: JSONObject.NULL)
+            .put("DateAdded", Instant.ofEpochMilli(game.dateAdded).toString())
+        item.put("PosterUrl", game.posterUrl ?: JSONObject.NULL)
+        item.put("ReleaseDate", game.released?.take(10)?.let { "${it}T00:00:00" } ?: JSONObject.NULL)
+        item.put("PublicRating", game.publicRating ?: JSONObject.NULL)
+        item.put("DateCompleted", game.dateCompleted.takeIf { it.isNotBlank() }?.take(10)?.let { "${it}T00:00:00" } ?: JSONObject.NULL)
+        items.put(item)
+    }
+    return "MYGAMELIST TEXT EXPORT\n" + JSONObject()
+        .put("FormatVersion", 1)
+        .put("ExportedAtUtc", Instant.now().toString())
+        .put("Games", items)
+        .toString(2)
+}
+
+private fun java.io.InputStream.readBoundedBytes(maxBytes: Int): ByteArray {
+    val output = java.io.ByteArrayOutputStream()
+    val buffer = ByteArray(8192)
+    var total = 0
+    while (true) {
+        val count = read(buffer)
+        if (count < 0) break
+        total += count
+        require(total <= maxBytes) { "The text file is too large (5 MB maximum)." }
+        output.write(buffer, 0, count)
+    }
+    return output.toByteArray()
+}
+
+private fun parseGameList(contents: String): List<GameEntity> {
+    val header = "MYGAMELIST TEXT EXPORT\n"
+    require(contents.startsWith(header)) { "This file is not a MyGameList text export." }
+    val document = JSONObject(contents.substring(header.length))
+    require(document.optInt("FormatVersion") == 1) { "This text export version is not supported." }
+    val items = document.optJSONArray("Games") ?: error("This export does not contain a game list.")
+    require(items.length() <= 10_000) { "This text file contains too many games." }
+
+    fun JSONObject.optionalString(key: String): String? = if (isNull(key)) null else optString(key).takeIf { it.isNotBlank() && it != "null" }
+    fun JSONObject.optionalInt(key: String): Int? = if (isNull(key) || !has(key)) null else optInt(key)
+    fun JSONObject.optionalDouble(key: String): Double? = if (isNull(key) || !has(key)) null else optDouble(key)
+    fun JSONObject.localDate(key: String): String = optionalString(key)?.take(10).orEmpty()
+    fun JSONObject.epochMillis(key: String): Long {
+        val value = optionalString(key) ?: error("A game is missing its added date.")
+        return runCatching { Instant.parse(value).toEpochMilli() }
+            .getOrElse { LocalDate.parse(value.take(10)).atStartOfDay(java.time.ZoneOffset.UTC).toInstant().toEpochMilli() }
+    }
+
+    return List(items.length()) { index ->
+        val item = items.getJSONObject(index)
+        val rawgId = item.optInt("RawgId")
+        val name = item.optString("Name").trim()
+        val rating = item.optionalInt("MyRating")
+        val completion = item.optInt("CompletionPercentage", 0)
+        require(rawgId != 0 && name.isNotBlank() && name.length <= 200 && (rating == null || rating in 0..100) && completion in 0..100) {
+            "The export contains invalid game details. Nothing was imported."
+        }
+        GameEntity(
+            rawgId = rawgId,
+            name = name,
+            posterUrl = item.optionalString("PosterUrl"),
+            released = item.localDate("ReleaseDate").takeIf { it.isNotBlank() },
+            metacritic = item.optionalInt("MetacriticScore"),
+            publicRating = item.optionalDouble("PublicRating"),
+            description = null,
+            genres = item.optionalString("Genres").orEmpty(),
+            developers = item.optionalString("Developer").orEmpty(),
+            publishers = item.optionalString("Publisher").orEmpty(),
+            rating = rating,
+            completionPercentage = completion,
+            platform = item.optionalString("Platform").orEmpty(),
+            dateCompleted = item.localDate("DateCompleted"),
+            notes = item.optionalString("PersonalNotes").orEmpty(),
+            dateAdded = item.epochMillis("DateAdded")
+        )
+    }
 }
 
 @Composable
-private fun AppHeader(tab: Int) {
+private fun GameVaultTheme(content: @Composable () -> Unit) {
+    val palette = activePalette
+    val scheme = if (palette.light) lightColorScheme(
+        background = palette.background,
+        surface = palette.surface,
+        surfaceVariant = palette.surfaceVariant,
+        primary = palette.accent,
+        onPrimary = Color(0xFF111114),
+        onBackground = palette.text,
+        onSurface = palette.text,
+        secondary = palette.muted,
+        outline = palette.border
+    ) else darkColorScheme(
+        background = palette.background,
+        surface = palette.surface,
+        surfaceVariant = palette.surfaceVariant,
+        primary = palette.accent,
+        onPrimary = Color(0xFF111114),
+        onBackground = palette.text,
+        onSurface = palette.text,
+        secondary = palette.muted,
+        outline = palette.border
+    )
+    MaterialTheme(colorScheme = scheme, content = content)
+}
+
+@Composable
+private fun AppHeader(tab: Int, onOpenSettings: () -> Unit = {}, onBack: () -> Unit = {}) {
     val title = when (tab) {
         0 -> "Home"
         1 -> "Discover Games"
-        else -> "My Games"
+        2 -> "My Games"
+        else -> "Settings"
     }
-    Column(
+    Row(
         Modifier.fillMaxWidth()
-            .background(Color(0xFF151519))
-            .padding(horizontal = 20.dp, vertical = 14.dp)
+            .background(activePalette.header)
+            .padding(horizontal = 20.dp, vertical = 12.dp),
+        verticalAlignment = Alignment.CenterVertically
     ) {
-        Text("MYGAMELIST", color = Accent, fontSize = 14.sp, letterSpacing = 2.sp, fontWeight = FontWeight.ExtraBold)
-        Text(title, color = MainText, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
+        if (tab == 3) IconButton(onClick = onBack) { Icon(Icons.Default.ArrowBack, "Back to My Games", tint = Accent) }
+        Column(Modifier.weight(1f)) {
+            Text("MYGAMELIST", color = Accent, fontSize = 14.sp, letterSpacing = 2.sp, fontWeight = FontWeight.ExtraBold)
+            Text(title, color = MainText, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
+        }
+        if (tab == 2) IconButton(onClick = onOpenSettings) { Icon(Icons.Default.Settings, "Settings", tint = Accent) }
+    }
+}
+
+@Composable
+private fun SettingsScreen(
+    themeKey: String,
+    onThemeChange: (String) -> Unit,
+    onExport: () -> Unit,
+    onImport: () -> Unit
+) {
+    val themeOptions = listOf(
+        "blue-dark" to "Blue · Dark", "blue-light" to "Blue · Light",
+        "purple-dark" to "Purple · Dark", "purple-light" to "Purple · Light",
+        "green-dark" to "Green · Dark", "green-light" to "Green · Light"
+    )
+    Column(
+        Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 18.dp, vertical = 18.dp),
+        verticalArrangement = Arrangement.spacedBy(20.dp)
+    ) {
+        Column {
+            Text("Settings", color = MainText, style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
+            Text("Choose how MyGameList looks and manage a backup of your library.", color = MutedText, style = MaterialTheme.typography.bodyMedium)
+        }
+
+        Column(
+            Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(CardSurface).padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            Text("Appearance", color = MainText, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold)
+            Text("Pick an accent color and choose its dark or light version.", color = MutedText, style = MaterialTheme.typography.bodySmall)
+            themeOptions.chunked(2).forEach { row ->
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    row.forEach { (key, label) ->
+                        ThemeChoiceCard(key, label, selected = themeKey == key, onClick = { onThemeChange(key) }, modifier = Modifier.weight(1f))
+                    }
+                    if (row.size == 1) Spacer(Modifier.weight(1f))
+                }
+            }
+        }
+
+        Column(
+            Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(CardSurface).padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            Text("Library backup", color = MainText, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold)
+            Text("Export a TXT file with your game details, ratings, progress, notes, and dates. Descriptions are excluded.", color = MutedText, style = MaterialTheme.typography.bodySmall)
+            Button(onClick = onExport, modifier = Modifier.fillMaxWidth(), colors = ButtonDefaults.buttonColors(containerColor = Accent, contentColor = Color(0xFF111114))) {
+                Icon(Icons.Default.FileDownload, null)
+                Spacer(Modifier.width(8.dp))
+                Text("Export TXT")
+            }
+            HorizontalDivider(color = Border)
+            Text("Import a GameVault text file. Games already in your library are skipped and left unchanged.", color = MutedText, style = MaterialTheme.typography.bodySmall)
+            OutlinedButton(onClick = onImport, modifier = Modifier.fillMaxWidth(), colors = ButtonDefaults.outlinedButtonColors(contentColor = Accent)) {
+                Icon(Icons.Default.FileUpload, null)
+                Spacer(Modifier.width(8.dp))
+                Text("Import list")
+            }
+        }
+    }
+}
+
+@Composable
+private fun ThemeChoiceCard(key: String, label: String, selected: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier) {
+    val previewPalette = palettes.getValue(key)
+    Row(
+        modifier.clip(RoundedCornerShape(9.dp))
+            .background(if (selected) previewPalette.surfaceVariant else previewPalette.surface)
+            .clickable(onClick = onClick)
+            .padding(horizontal = 10.dp, vertical = 11.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(8.dp)
+    ) {
+        Column(Modifier.width(28.dp).height(30.dp).clip(RoundedCornerShape(5.dp)).background(previewPalette.background).padding(3.dp), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+            Box(Modifier.fillMaxWidth().weight(1f).clip(RoundedCornerShape(2.dp)).background(previewPalette.surface))
+            Box(Modifier.fillMaxWidth(.72f).height(4.dp).clip(RoundedCornerShape(2.dp)).background(previewPalette.accent))
+        }
+        Column(Modifier.weight(1f)) {
+            Text(label.substringBefore(" ·"), color = previewPalette.text, fontWeight = FontWeight.SemiBold, style = MaterialTheme.typography.labelLarge, maxLines = 1)
+            Text(label.substringAfter("· "), color = previewPalette.muted, style = MaterialTheme.typography.labelSmall)
+        }
+        if (selected) Icon(Icons.Default.Check, null, tint = previewPalette.accent, modifier = Modifier.size(17.dp))
     }
 }
 
@@ -571,7 +855,7 @@ private fun LibraryScreen(
                 }
             },
             dismissButton = { TextButton(onClick = { gameToRemove = null }) { Text("Cancel", color = MutedText) } },
-            containerColor = Color(0xFF18181F)
+            containerColor = CardSurface
         )
     }
 }
@@ -719,7 +1003,7 @@ private fun GameDetailsDialog(game: GameEntity, onDismiss: () -> Unit, onEdit: (
                 TextButton(onClick = onDismiss) { Text("Close", color = MutedText) }
             }
         },
-        containerColor = Color(0xFF18181F),
+        containerColor = CardSurface,
         titleContentColor = MainText,
         textContentColor = MainText
     )
@@ -732,7 +1016,7 @@ private fun GameDetailsDialog(game: GameEntity, onDismiss: () -> Unit, onEdit: (
                 TextButton(onClick = onRemove) { Text("Remove", color = Color(0xFFDF5962)) }
             },
             dismissButton = { TextButton(onClick = { confirmRemove = false }) { Text("Cancel", color = MutedText) } },
-            containerColor = Color(0xFF18181F)
+            containerColor = CardSurface
         )
     }
 }
@@ -961,7 +1245,7 @@ private fun GameFormDialog(
             }) { Text(submitLabel, color = Accent) }
         },
         dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel", color = MutedText) } },
-        containerColor = Color(0xFF18181F)
+        containerColor = CardSurface
     )
 }
 
@@ -1060,7 +1344,7 @@ private fun PreviewShell(tab: Int, content: @Composable () -> Unit) {
         Scaffold(
             containerColor = PageBackground,
             bottomBar = {
-                NavigationBar(containerColor = Color(0xFF151519)) {
+                NavigationBar(containerColor = activePalette.header) {
                     NavigationBarItem(selected = tab == 0, onClick = {}, icon = { Icon(Icons.Default.Home, null) }, label = { Text("Home") })
                     NavigationBarItem(selected = tab == 1, onClick = {}, icon = { Icon(Icons.Default.Explore, null) }, label = { Text("Discover") })
                     NavigationBarItem(selected = tab == 2, onClick = {}, icon = { Icon(Icons.Default.SportsEsports, null) }, label = { Text("My Games") })

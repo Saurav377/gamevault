@@ -38,6 +38,9 @@ interface GameDao {
     @Insert(onConflict = OnConflictStrategy.ABORT)
     suspend fun insert(game: GameEntity)
 
+    @Insert(onConflict = OnConflictStrategy.IGNORE)
+    suspend fun insertIfAbsent(game: GameEntity): Long
+
     @Update
     suspend fun update(game: GameEntity)
 

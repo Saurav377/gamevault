@@ -8,6 +8,7 @@
 <div class="container py-5">
 
     <div class="mb-5">
+        <span class="eyebrow">Build your collection</span>
         <h1 class="display-5 fw-bold">Discover Games</h1>
         <p class="text-secondary">
             Search millions of games and add them to your collection.
@@ -22,8 +23,9 @@
     }
 
     <!-- Live Search -->
-    <form id="liveSearchForm">
+    <form id="liveSearchForm" class="discover-search">
         <div class="input-group input-group-lg mb-4">
+            <span class="input-group-text" aria-hidden="true">⌕</span>
             <input type="text"
                    id="gameSearchInput"
                    class="form-control"
@@ -32,7 +34,7 @@
         </div>
     </form>
 
-    <div id="searchLoading"
+    <div id="searchLoading" role="status" aria-live="polite"
          class="text-secondary mb-3"
          style="display:none;">
         Searching games...
@@ -44,7 +46,7 @@
     @if (string.IsNullOrWhiteSpace(Model.Query))
     {
         <div id="trendingGames">
-            <h2 class="fw-bold mb-4">🔥 Trending Games</h2>
+            <h2 class="fw-bold mb-4"><span class="trending-spark" aria-hidden="true">✦</span> Trending Games</h2>
 
             @{
                 ViewData["ModalPrefix"] = "trending";

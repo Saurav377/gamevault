@@ -1,9 +1,17 @@
 ﻿<!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-theme="blue-dark">
 <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>@ViewData["Title"] - MyGameList</title>
+    <script>
+        try {
+            const savedTheme = localStorage.getItem("mygamelist-theme");
+            if (["blue-dark", "blue-light", "purple-dark", "purple-light", "green-dark", "green-light"].includes(savedTheme)) {
+                document.documentElement.dataset.theme = savedTheme;
+            }
+        } catch { }
+    </script>
     <script type="importmap"></script>
     <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
     <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
@@ -40,20 +48,28 @@
                     <ul class="navbar-nav ms-auto gap-sm-2">
 
                         <li class="nav-item">
-                            <a class="nav-link" asp-controller="Home" asp-action="Index">
+                            <a class="nav-link @(ViewContext.RouteData.Values["controller"]?.ToString() == "Home" ? "active" : "")" asp-controller="Home" asp-action="Index" aria-current="@(ViewContext.RouteData.Values["controller"]?.ToString() == "Home" ? "page" : null)">
                                 Home
                             </a>
                         </li>
 
                         <li class="nav-item">
-                            <a class="nav-link" asp-controller="Games" asp-action="SearchPage">
+                            <a class="nav-link @(ViewContext.RouteData.Values["controller"]?.ToString() == "Games" ? "active" : "")" asp-controller="Games" asp-action="SearchPage" aria-current="@(ViewContext.RouteData.Values["controller"]?.ToString() == "Games" ? "page" : null)">
                                 Discover Games
                             </a>
                         </li>
 
                         <li class="nav-item">
-                            <a class="nav-link" asp-controller="MyGames" asp-action="Index">
+                            <a class="nav-link @(ViewContext.RouteData.Values["controller"]?.ToString() == "MyGames" ? "active" : "")" asp-controller="MyGames" asp-action="Index" aria-current="@(ViewContext.RouteData.Values["controller"]?.ToString() == "MyGames" ? "page" : null)">
                                 My Games
+                            </a>
+                        </li>
+
+                        <li class="nav-item">
+                            <a class="nav-link nav-settings @(ViewContext.RouteData.Values["controller"]?.ToString() == "Settings" ? "active" : "")" asp-controller="Settings" asp-action="Index" aria-label="Settings" title="Settings" aria-current="@(ViewContext.RouteData.Values["controller"]?.ToString() == "Settings" ? "page" : null)">
+                                <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+                                    <path d="M19.4 13a7.8 7.8 0 0 0 0-2l2-1.5-2-3.5-2.4 1a7.2 7.2 0 0 0-1.7-1L15 3h-4l-.4 2.9a7.2 7.2 0 0 0-1.7 1l-2.4-1-2 3.5 2 1.5a7.8 7.8 0 0 0 0 2l-2 1.5 2 3.5 2.4-1a7.2 7.2 0 0 0 1.7 1L11 22h4l.4-2.9a7.2 7.2 0 0 0 1.7-1l2.4 1 2-3.5zM13 15.5a3.5 3.5 0 1 1 0-7 3.5 3.5 0 0 1 0 7" />
+                                </svg>
                             </a>
                         </li>
 
@@ -68,7 +84,7 @@
     </main>
     <footer class="site-footer mt-auto">
         <div class="container d-flex flex-wrap justify-content-between align-items-center gap-2 py-3">
-            <span><span class="footer-brand">MyGameList</span> &copy; 2026</span>
+            <span><span class="footer-brand">MyGameList</span> &copy; @DateTime.Now.Year</span>
             <span>Your collection, thoughtfully kept.</span>
         </div>
     </footer>
